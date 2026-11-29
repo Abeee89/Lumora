@@ -90,6 +90,7 @@ export default async function TimerPage() {
         goalMin={config.goal.minMinutes}
         goalMax={config.goal.maxMinutes}
         timeZone={clock.timezone}
+        noteBodyMaxLength={config.notes.bodyMaxLength}
       />
     </div>
   );

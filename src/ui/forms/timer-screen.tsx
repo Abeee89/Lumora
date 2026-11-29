@@ -15,10 +15,10 @@ import {
   Panel,
   SelectInput,
   TextLink,
+  Textarea,
   formId,
 } from "../control";
 import { formatLocalDate, timeInZone } from "../format";
-import { messageFor } from "../messages";
 import { SubjectDot } from "../subject-dot";
 import { DailyGoalDialog } from "./daily-goal-dialog";
 import { failureBody } from "./feedback";
@@ -196,6 +196,7 @@ export function TimerScreen({
   goalMin,
   goalMax,
   timeZone,
+  noteBodyMaxLength,
 }: {
   subjects: readonly TimerSubjectOption[];
   planEntries: readonly TimerPlanEntryOption[];
@@ -206,6 +207,8 @@ export function TimerScreen({
   goalMin: number;
   goalMax: number;
   timeZone: string;
+  /** FR-049: the note offered after a session saves, bounded like NOTE-02. */
+  noteBodyMaxLength: number;
 }) {
   const [settings, setSettings] = useState(initialSettings);
   const [sessions, setSessions] = useState<readonly StudySession[]>(initialSessions);
@@ -218,6 +221,10 @@ export function TimerScreen({
   const [outcome, setOutcome] = useState<StopTimerResult | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusChoice, setStatusChoice] = useState<string | null>(null);
+  /** FR-049: the optional note saved with the post-session prompt. */
+  const [noteBody, setNoteBody] = useState("");
+  /** Reused across retries so a replayed save cannot create a second note (EC-021). */
+  const [noteKey, setNoteKey] = useState("");
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [conflict, setConflict] = useState<TimerState | null>(null);
   const [durationsOpen, setDurationsOpen] = useState(false);
@@ -472,6 +479,8 @@ export function TimerScreen({
       applyState(null);
       setStatusChoice(null);
       setStatusError(null);
+      setNoteBody("");
+      setNoteKey(crypto.randomUUID());
       setOutcome(result.data);
       setAlert(null);
       setAnnouncement(outcomeText(result.data, subjectById.get(timer.subjectId)?.name ?? "Session"));
@@ -511,25 +520,55 @@ export function TimerScreen({
     return result.failure;
   };
 
-  const saveTopicStatus = async () => {
-    if (outcomeTopic === undefined || outcomeSession?.topicId == null) return;
+  /**
+   * FR-049: the post-session prompt sets the topic status and, when the user wrote one,
+   * saves a note on the topic. A failed note keeps the panel and the text (the status, if
+   * it saved, stays saved); the retry replays the same idempotency key.
+   */
+  const savePostSession = async () => {
+    if (outcomeTopic === undefined || outcomeSession === null || outcomeSession.topicId === null) return;
     const topicIdToSave = outcomeSession.topicId;
     const choice = statusChoice ?? outcomeTopic.status;
+    const wantNote = noteBody.trim() !== "";
     setCommand("status");
     setStatusError(null);
-    const result = await apiRequest<{ version: number }>(`/api/app/topics/${topicIdToSave}`, {
+
+    const statusResult = await apiRequest<{ version: number }>(`/api/app/topics/${topicIdToSave}`, {
       method: "PATCH",
       headers: { "if-match": `"${topicVersions[topicIdToSave] ?? 0}"` },
       body: { status: choice },
     });
-    setCommand(null);
-    if (result.ok) {
-      setTopicVersions((versions) => ({ ...versions, [topicIdToSave]: result.data.version }));
-      setOutcome(null);
-      setAnnouncement("Topic status saved.");
+    if (!statusResult.ok) {
+      setCommand(null);
+      setStatusError(failureBody(statusResult.failure));
       return;
     }
-    setStatusError(messageFor(result.failure.code, failureBody(result.failure)));
+    setTopicVersions((versions) => ({ ...versions, [topicIdToSave]: statusResult.data.version }));
+
+    if (wantNote) {
+      const noteResult = await apiRequest<{ id: string }>("/api/app/notes", {
+        method: "POST",
+        headers: { "idempotency-key": noteKey === "" ? crypto.randomUUID() : noteKey },
+        body: {
+          subjectId: outcomeSession.subjectId,
+          topicId: topicIdToSave,
+          title: `${outcomeTopic.name} session note`.slice(0, 200),
+          body: noteBody,
+        },
+      });
+      if (!noteResult.ok) {
+        setCommand(null);
+        setStatusError(
+          `The topic status was saved, but the note was not. ${failureBody(noteResult.failure)} Your text is kept here.`,
+        );
+        return;
+      }
+    }
+
+    setCommand(null);
+    setOutcome(null);
+    setNoteBody("");
+    setAnnouncement(wantNote ? "Topic status and note saved." : "Topic status saved.");
   };
 
   const enableAlerts = () => {
@@ -844,31 +883,57 @@ export function TimerScreen({
                 )}
               </p>
               {outcomeTopic !== undefined && (
-                <div>
-                  <Label htmlFor={formId("timer-topic-status")} optional>
-                    Topic status for {outcomeTopic.name}
-                  </Label>
-                  <SelectInput
-                    id={formId("timer-topic-status")}
-                    value={statusChoice ?? outcomeTopic.status}
-                    onChange={setStatusChoice}
-                    options={[
-                      { value: "not_started", label: "Not started" },
-                      { value: "in_progress", label: "In progress" },
-                      { value: "done", label: "Done" },
-                    ]}
-                  />
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor={formId("timer-topic-status")} optional>
+                      Topic status for {outcomeTopic.name}
+                    </Label>
+                    <SelectInput
+                      id={formId("timer-topic-status")}
+                      value={statusChoice ?? outcomeTopic.status}
+                      onChange={setStatusChoice}
+                      options={[
+                        { value: "not_started", label: "Not started" },
+                        { value: "in_progress", label: "In progress" },
+                        { value: "done", label: "Done" },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={formId("timer-topic-note")} optional>
+                      Note for {outcomeTopic.name}
+                    </Label>
+                    <Hint id={formId("timer-topic-note-hint")}>
+                      Saved as a new note on the topic, up to{" "}
+                      {noteBodyMaxLength.toLocaleString("en-US")} characters.
+                    </Hint>
+                    <Textarea
+                      id={formId("timer-topic-note")}
+                      value={noteBody}
+                      onChange={setNoteBody}
+                      rows={3}
+                      describedBy={formId("timer-topic-note-hint")}
+                      placeholder="What clicked this session?"
+                    />
+                  </div>
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
                 <Button
-                  onClick={() => void saveTopicStatus()}
+                  onClick={() => void savePostSession()}
                   pending={command === "status"}
                   disabled={outcomeTopic === undefined}
+                  ariaLabel={`Save topic status and note for ${outcomeTopic?.name ?? "this topic"}`}
                 >
                   Save
                 </Button>
-                <Button variant="secondary" onClick={() => setOutcome(null)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setOutcome(null);
+                    setNoteBody("");
+                  }}
+                >
                   Skip
                 </Button>
               </div>

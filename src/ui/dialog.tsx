@@ -12,12 +12,15 @@ export function Dialog({
   title,
   onClose,
   children,
+  wide = false,
   className = "",
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Two-column content, such as the A-11 conflict comparison. */
+  wide?: boolean | undefined;
   /** Layout override; A-6 turns the entry form into a full-height sheet on mobile. */
   className?: string | undefined;
 }) {
@@ -35,7 +38,7 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       aria-label={title}
-      className={`m-auto w-[min(30rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-5 text-ink backdrop:bg-black/40 ${className}`}
+      className={`m-auto ${wide ? "w-[min(52rem,calc(100vw-2rem))]" : "w-[min(30rem,calc(100vw-2rem))]"} rounded-card border border-line bg-surface p-5 text-ink backdrop:bg-black/40 ${className}`}
     >
       <h2 className="text-lg font-semibold text-ink">{title}</h2>
       <div className="mt-4">{children}</div>

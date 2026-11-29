@@ -73,6 +73,19 @@ export const config = {
     pageSize: 50,
     maxPageSize: 100,
   },
+  notes: {
+    /** DATA-DICTIONARY notes.title. */
+    titleMaxLength: 200,
+    /** DATA-DICTIONARY notes.body (AC-FR-100-4). */
+    bodyMaxLength: 100000,
+    /** NOTE-01: list page size (API-CONVENTIONS section 4). */
+    pageSize: 50,
+    maxPageSize: 100,
+    /** NOTE-01: the list carries the first characters of the body only. */
+    previewLength: 200,
+    /** FR-102: autosave after this long without typing (PROPOSED interval). */
+    autosaveDelayMs: 5000,
+  },
   timer: {
     /** BR-009 defaults. */
     focusMinutes: 25,

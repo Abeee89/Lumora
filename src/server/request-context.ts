@@ -283,6 +283,45 @@ export const todoListQuery = z
   })
   .strict();
 
+/**
+ * M11 request bodies and query (NOTE-01..NOTE-06). The module owns the title and body
+ * bounds and the topic-belongs-to-subject rule; the adapter asserts the shape
+ * (API-SCHEMAS section 12). `subjectId` is required on create and `topicId` clears with
+ * an explicit null on update.
+ */
+export const createNoteSchema = z
+  .object({
+    subjectId: z.string(),
+    topicId: z.string().nullable().optional(),
+    title: z.string(),
+    body: z.string().optional(),
+  })
+  .strict();
+
+export const updateNoteSchema = z
+  .object({
+    subjectId: z.string().optional(),
+    topicId: z.string().nullable().optional(),
+    title: z.string().optional(),
+    body: z.string().optional(),
+  })
+  .strict();
+
+/** NOTE-01 query: PageQuery plus the subject and topic filters (API-SCHEMAS 12). */
+export const noteListQuery = z
+  .object({
+    subjectId: z.string().optional(),
+    topicId: z.string().optional(),
+    limit: z.coerce.number().int().optional(),
+    cursor: z.string().optional(),
+  })
+  .strict();
+
+/** NOTE-05 query: external images stay unrendered unless the caller asks (FR-101). */
+export const renderNoteQuery = z
+  .object({ allowImages: z.enum(["true", "false"]).optional() })
+  .strict();
+
 export const sessionMaxAgeSeconds = config.auth.sessionLifetimeDays * 24 * 60 * 60;
 
 export function defaultContainer(): Container {

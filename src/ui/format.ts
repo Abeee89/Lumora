@@ -17,6 +17,20 @@ export function formatLastActive(iso: string, now: Date = new Date()): string {
   return `Last active ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(then)}`;
 }
 
+/** A-10 and A-11: "Edited now", "Edited 5 minutes ago", then a date (FR-100). */
+export function formatEditedAt(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso);
+  const seconds = Math.round((now.getTime() - then.getTime()) / 1000);
+  if (seconds < 90) return "Edited now";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `Edited ${countText(minutes, "minute", "minutes")} ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `Edited ${countText(hours, "hour", "hours")} ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `Edited ${countText(days, "day", "days")} ago`;
+  return `Edited ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(then)}`;
+}
+
 /**
  * A `LocalDate` (`YYYY-MM-DD`) is a value, not an instant: format it in UTC so no zone
  * shifts the day it names (A-6 day groups, A-13 exam date).

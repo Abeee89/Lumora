@@ -69,6 +69,13 @@ import {
   PATCH as patchTodo,
 } from "@/app/api/app/todos/[todoId]/route";
 import { PUT as setTodoCompletion } from "@/app/api/app/todos/[todoId]/completion/route";
+import { GET as getNotes, POST as createNote } from "@/app/api/app/notes/route";
+import {
+  DELETE as deleteNote,
+  GET as getNote,
+  PATCH as patchNote,
+} from "@/app/api/app/notes/[noteId]/route";
+import { GET as renderNote } from "@/app/api/app/notes/[noteId]/render/route";
 import type { Database } from "@/kernel/db";
 import { container } from "@/server/container";
 
@@ -329,6 +336,25 @@ async function dispatch(method: string, path: string, request: Request): Promise
     return setTodoCompletion(request, {
       params: Promise.resolve({ todoId: todoCompletionPath[1] ?? "" }),
     });
+  }
+
+  const noteRenderPath = /^\/api\/app\/notes\/([^/]+)\/render$/.exec(path);
+  if (method === "GET" && noteRenderPath !== null) {
+    return renderNote(request, { params: Promise.resolve({ noteId: noteRenderPath[1] ?? "" }) });
+  }
+
+  const notesPath = /^\/api\/app\/notes$/.exec(path);
+  if (notesPath !== null) {
+    if (method === "GET") return getNotes(request);
+    if (method === "POST") return createNote(request);
+  }
+
+  const notePath = /^\/api\/app\/notes\/([^/]+)$/.exec(path);
+  if (notePath !== null) {
+    const params = { params: Promise.resolve({ noteId: notePath[1] ?? "" }) };
+    if (method === "GET") return getNote(request, params);
+    if (method === "PATCH") return patchNote(request, params);
+    if (method === "DELETE") return deleteNote(request, params);
   }
 
   const signInPath = /^\/api\/app\/auth\/sign-ins\/([^/]+)$/.exec(path);
@@ -748,6 +774,36 @@ export const todoListSchema = z.object({
 
 export type TodoWire = z.infer<typeof todoSchema>;
 export type TodoListWire = z.infer<typeof todoListSchema>;
+
+/** API-SCHEMAS section 12. Strict: a field the spec does not list fails the test. */
+export const noteSchema = z
+  .object({
+    id: z.string(),
+    subjectId: z.string(),
+    topicId: z.string().nullable(),
+    title: z.string(),
+    body: z.string(),
+    version: z.number().int().min(1),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .strict();
+
+export const noteListItemSchema = noteSchema
+  .omit({ body: true })
+  .extend({ bodyPreview: z.string() })
+  .strict();
+
+export const noteListSchema = z.object({
+  data: z.array(noteListItemSchema),
+  page: z.object({ nextCursor: z.string().nullable(), hasMore: z.boolean() }),
+});
+
+export const renderedNoteSchema = z.object({ html: z.string() }).strict();
+
+export type NoteWire = z.infer<typeof noteSchema>;
+export type NoteListItemWire = z.infer<typeof noteListItemSchema>;
+export type NoteListWire = z.infer<typeof noteListSchema>;
 
 export const bulkPreviewSchema = z.object({
   valid: z.array(z.string()),

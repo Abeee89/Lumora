@@ -57,6 +57,7 @@ export const shippedRoutes: ShippedRoutes = {
   "/sessions": true,
   "/todos": true,
   "/timer": true,
+  "/notes": true,
 };
 
 export function visibleNav(

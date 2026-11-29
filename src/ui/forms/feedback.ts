@@ -56,6 +56,10 @@ export function failureBody(failure: ApiFailure): string {
     const limit = failure.details["limit"];
     const actual = failure.details["actual"];
     if (typeof limit === "number" && typeof actual === "number") {
+      if (failure.details["unit"] === "characters") {
+        const format = new Intl.NumberFormat("en-US");
+        return `This note is ${format.format(actual)} characters. A note holds up to ${format.format(limit)}, so shorten it before saving.`;
+      }
       return `You pasted ${actual} lines. One paste holds up to ${limit}.`;
     }
   }

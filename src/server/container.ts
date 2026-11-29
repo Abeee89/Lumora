@@ -20,6 +20,7 @@ import * as topics from "../modules/topics/public";
 import * as exams from "../modules/exams/public";
 import * as plans from "../modules/plans/public";
 import * as tasks from "../modules/tasks/public";
+import * as notes from "../modules/notes/public";
 import * as timer from "../modules/timer/public";
 import * as sessions from "../modules/sessions/public";
 import * as goals from "../modules/goals/public";
@@ -185,6 +186,17 @@ export function registerContributions(database: Database): void {
     exportContributors.register("tasks", async (userId) => ({
       section: "tasks",
       rows: await tasks.exportTodos(userId, database),
+    }));
+  }
+  // Notes purge before Topics and Subjects: notes -> subjects and -> topics are both
+  // NO ACTION (BR-029 keeps archived subjects), so the notes must go first.
+  if (!purgeHandlers.has("notes")) {
+    purgeHandlers.register("notes", (userId) => notes.purgeNotes(userId, database));
+  }
+  if (!exportContributors.has("notes")) {
+    exportContributors.register("notes", async (userId) => ({
+      section: "notes",
+      rows: await notes.exportNotes(userId, database),
     }));
   }
   // Topics registers before Subjects: the composite foreign key from topics to subjects is

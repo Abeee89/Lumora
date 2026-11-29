@@ -77,6 +77,7 @@ export function Button({
   onClick,
   disabled = false,
   ariaLabel,
+  pressed,
   className,
 }: {
   children: ReactNode;
@@ -88,6 +89,8 @@ export function Button({
   disabled?: boolean | undefined;
   /** Names a button whose label repeats on a row, for example `Actions for Physics`. */
   ariaLabel?: string | undefined;
+  /** Toggle state for a segmented control (A-11 Edit | Preview). */
+  pressed?: boolean | undefined;
   /** Extra classes for a screen that sizes the control itself (A-3's 56 px Start). */
   className?: string | undefined;
 }) {
@@ -98,6 +101,7 @@ export function Button({
       disabled={disabled || pending}
       aria-busy={pending || undefined}
       aria-label={ariaLabel}
+      aria-pressed={pressed}
       className={`${buttonBase} ${buttonVariants[variant]} ${wide ? "w-full" : ""} ${className ?? ""}`}
     >
       {pending && <Spinner />}
@@ -274,6 +278,7 @@ export function Textarea({
   invalid = false,
   describedBy,
   placeholder,
+  className = "",
 }: {
   id: string;
   value: string;
@@ -282,6 +287,7 @@ export function Textarea({
   invalid?: boolean | undefined;
   describedBy?: string | undefined;
   placeholder?: string | undefined;
+  className?: string | undefined;
 }) {
   return (
     <textarea
@@ -293,7 +299,7 @@ export function Textarea({
       placeholder={placeholder}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      className={`${controlClass} ${controlBorder(invalid)}`}
+      className={`${controlClass} ${controlBorder(invalid)} ${className}`}
     />
   );
 }
