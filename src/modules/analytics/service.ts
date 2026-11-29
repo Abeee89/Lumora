@@ -176,10 +176,6 @@ export function monthOf(date: LocalDate): string {
   return date.slice(0, 7);
 }
 
-export function monthStart(month: string): LocalDate {
-  return `${month}-01`;
-}
-
 export function nextMonth(month: string): string {
   const [year, number] = month.split("-").map(Number) as [number, number];
   return number === 12 ? `${year + 1}-01` : `${year}-${pad(number + 1)}`;

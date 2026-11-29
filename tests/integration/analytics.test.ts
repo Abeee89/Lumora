@@ -410,6 +410,22 @@ describe("statistics endpoints", () => {
       expect(byEntry[second.id]).toMatchObject({ plannedMin: 60, actualMin: 0, varianceMin: -60 });
     });
 
+    it("shows planned 30, actual 20 and variance -10 for a linked 20-minute session (AC-E2E-02)", async () => {
+      const user = await signUpUser();
+      const maths = await createSubject(user, "Maths");
+      const day = "2026-10-22";
+      const entry = await createPlanEntry(user, maths.id, "2026-12-03T10:00:00.000Z", 30);
+      await backdate(entry.id, `${day}T10:00:00.000Z`);
+      await createSession(user, maths.id, `${day}T10:00:00.000Z`, `${day}T10:20:00.000Z`, entry.id);
+
+      const comparison = await plannedOf(user, query(day, day));
+      expect(comparison.byDay).toEqual([
+        { date: day, plannedMin: 30, actualMin: 20, varianceMin: -10 },
+      ]);
+      // Planned and actual are stored apart (BR-002): the entry keeps 30 whatever the session ran.
+      expect(comparison.byEntry[0]).toMatchObject({ plannedMin: 30, actualMin: 20, varianceMin: -10 });
+    });
+
     it("reports hasPlan false and keeps the actual minutes when no plan exists (AC-FR-085-5)", async () => {
       const user = await signUpUser();
       await seedTwoDays(user);
@@ -495,6 +511,22 @@ describe("statistics endpoints", () => {
         ["2026-10-09", 0],
         ["2026-10-10", 0],
       ]);
+    });
+
+    it("records both offsets of the Berlin DST fall-back day on one local date (AC-FR-089-2)", async () => {
+      const user = await signUpUser({ timezone: "Europe/Berlin" });
+      const subject = await createSubject(user, "Maths");
+      // 2026-10-25 is the fall-back day: 00:30Z is 02:30 CEST and 01:30Z is 02:30 CET.
+      await createSession(user, subject.id, "2026-10-25T00:30:00.000Z", "2026-10-25T01:00:00.000Z");
+      await createSession(user, subject.id, "2026-10-25T01:30:00.000Z", "2026-10-25T02:00:00.000Z");
+
+      const daily = await dailyOf(user, query("2026-10-24", "2026-10-26"));
+      expect(daily.days.map((day) => [day.date, day.minutes])).toEqual([
+        ["2026-10-24", 0],
+        ["2026-10-25", 60],
+        ["2026-10-26", 0],
+      ]);
+      expect(daily.totalMinutes).toBe(60);
     });
   });
 });

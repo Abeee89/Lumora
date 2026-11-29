@@ -6,6 +6,8 @@ The product, architecture, database, UI and API contracts live in [`docs/`](docs
 
 ## Build state
 
+M12 (statistics) is built on the sessions of M06, the plans of M05 and the goals of M08 and adds no table of its own: `/statistics` shows the daily, weekly and monthly totals, the time by subject, the goal-hit rate and planned versus actual over a range of up to 24 months, with the days of the range zero-filled, the timer minutes split from the manual ones (FR-088), every chart paired with the numbers that carry it (NFR-043) and every table stacked into label and value pairs below 768 px. The six reads are STAT-01 to STAT-06 and they sum the frozen day allocations of M06 rather than recomputing a local date, so a profile timezone change never moves history (FR-089). Rollup tables stay deferred (ADR-005) because the measured p95 on a 10,000-session account is 33 to 45 ms against the one-second budget.
+
 M11 (notes) is built on the subjects and topics of M03 and needs nothing newer: `/notes` lists the
 notes under their subject with a preview and the subject and topic filters, and `/notes/[noteId]`
 edits markdown with a 5-second autosave, a sanitized preview, an unsaved-text copy that survives a
@@ -30,9 +32,10 @@ the boundary checker, the outbox relay and the three scheduled jobs of M01. Read
 Phase 2 and is not in this build. Google sign-in needs an OAuth client (U-5) and the reset email
 needs a provider (U-A2); no staging host exists (U-A1).
 The navigation carries the shipped pages only: Calendar, Exams, Subjects, Sessions, Timer, To-dos,
-Notes and Settings ([NAVIGATION-STRUCTURE](docs/05-ui-ux/NAVIGATION-STRUCTURE.md) rule 2, OD-M36).
-Evidence and the open rows are in [M11-EVIDENCE](docs/08-build/M11-EVIDENCE.md) and
-[M11-COMPLETION-REPORT](docs/08-build/M11-COMPLETION-REPORT.md).
+Notes, Statistics and Settings ([NAVIGATION-STRUCTURE](docs/05-ui-ux/NAVIGATION-STRUCTURE.md) rule 2,
+OD-M36).
+Evidence and the open rows are in [M12-EVIDENCE](docs/08-build/M12-EVIDENCE.md) and
+[M12-COMPLETION-REPORT](docs/08-build/M12-COMPLETION-REPORT.md).
 
 ## Commands
 

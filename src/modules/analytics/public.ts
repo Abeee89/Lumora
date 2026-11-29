@@ -20,7 +20,6 @@ export {
   goalHitRateFromDays,
   mondayOf,
   monthOf,
-  monthStart,
   monthlyFromDays,
   nextMonth,
   percentShares,

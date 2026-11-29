@@ -26,12 +26,13 @@ function shortDate(date: string): string {
 
 /** Three x labels at most: the ends and the middle, so narrow widths never collide. */
 function dateTicks(dates: readonly string[]): { left: string; middle: string; right: string } {
-  const middleDate = dates[Math.floor((dates.length - 1) / 2)] ?? dates[0] ?? "";
-  return {
-    left: dates[0] === undefined ? "" : shortDate(dates[0]),
-    middle: shortDate(middleDate),
-    right: dates[dates.length - 1] === undefined ? "" : shortDate(dates[dates.length - 1] as string),
-  };
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const middleDate = dates[Math.floor((dates.length - 1) / 2)] ?? first ?? "";
+  const left = first === undefined ? "" : shortDate(first);
+  const right = last === undefined ? "" : shortDate(last);
+  const middle = shortDate(middleDate);
+  return { left, middle: middle === left || middle === right ? "" : middle, right };
 }
 
 function Plot({ max, children }: { max: number; children: React.ReactNode }) {
@@ -181,6 +182,9 @@ export function MonthlyTotalsChart({
   const first = months[0]?.month;
   const middle = months[Math.floor((months.length - 1) / 2)]?.month;
   const last = months[months.length - 1]?.month;
+  const firstLabel = first === undefined ? "" : monthLabel(first);
+  const middleLabel = middle === undefined ? "" : monthLabel(middle);
+  const lastLabel = last === undefined ? "" : monthLabel(last);
   const caption = `Total ${formatMinutes(totalMinutes)} across ${months.length} ${months.length === 1 ? "month" : "months"}; the outlined month is still in progress.`;
 
   return (
@@ -204,9 +208,9 @@ export function MonthlyTotalsChart({
         ))}
       </Plot>
       <Ticks
-        left={first === undefined ? "" : monthLabel(first)}
-        middle={middle === undefined ? "" : monthLabel(middle)}
-        right={last === undefined ? "" : monthLabel(last)}
+        left={firstLabel}
+        middle={middleLabel === firstLabel || middleLabel === lastLabel ? "" : middleLabel}
+        right={lastLabel}
       />
       <figcaption className="text-sm text-ink-2">{caption}</figcaption>
     </figure>
