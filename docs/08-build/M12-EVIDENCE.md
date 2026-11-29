@@ -14,8 +14,8 @@
 
 | M12 completion row | State | Evidence |
 |---|---|---|
-| All six statistics views correct on seeded data | PASS | E04 runs 19 integration cases over STAT-01 to STAT-06 against PostgreSQL 18.6, including the reconciliation the M12 card names (subject, week and month partitions sum to the same `totalMinutes` as the daily partition, NFR-096), the timer and manual split (FR-088), the midnight-crossing session (EC-009), the archived-subject label (AC-FR-083-2), the ownership isolation, the goal-hit rules of AC-FR-084-1 to AC-FR-084-4, the planned-versus-actual links (FR-085), both range rejections (FR-086) and the two FR-089 cases; E06 drove all six views on the seeded account at four widths and read every figure, table and sentence |
-| Performance target measured and recorded | PASS | E07: p95 33.3 ms for a 24-month daily read, 34.4 ms monthly, 44.8 ms by subject and 237.8 ms planned versus actual over 60 runs on a seeded 10-user, 10,000-session, 100,000-day-row database, against the 1,000 ms budget of NFR-003, with `EXPLAIN (ANALYZE, BUFFERS)` showing the `ix_study_session_days_user_date` index scan and 201 shared buffers hit |
+| All six statistics views correct on seeded data | PASS | E04 runs 20 integration cases over STAT-01 to STAT-06 against PostgreSQL 18.6, including the reconciliation the M12 card names (subject, week and month partitions sum to the same `totalMinutes` as the daily partition, NFR-096), the timer and manual split (FR-088), the midnight-crossing session (EC-009), the archived-subject label (AC-FR-083-2), the ownership isolation, the goal-hit rules of AC-FR-084-1 to AC-FR-084-4, the planned-versus-actual links and the core loop (FR-085, AC-E2E-02), both range rejections (FR-086) and the two FR-089 cases; E06 drove all six views on the seeded account at four widths and read every figure, table and sentence |
+| Performance target measured and recorded | PASS | E07: p95 33.3 ms for a 24-month daily read, 34.4 ms monthly, 44.8 ms by subject and 237.8 ms planned versus actual over 60 runs on 10 accounts holding 10,000 sessions each (100,000 sessions and 100,000 day rows), against the 1,000 ms budget of NFR-003, with `EXPLAIN (ANALYZE, BUFFERS)` showing the `ix_study_session_days_user_date` index scan and 201 shared buffers hit |
 | Empty state and invalid range errors implemented | PASS | E04 refuses an order-inverted range and a span over 24 months with `invalid_date_range` and the failing rule in the details, and accepts exactly 24 months; E06 shows the empty-state panel and its `/timer` link on an account with fewer than three recorded days, and the inline "A range can span at most 24 months. Choose a shorter range." message with `aria-invalid` on a 35-month custom range, after which the previous range stays displayed |
 | DEFINITION-OF-DONE.md checked | PARTIAL | E08: every milestone-level item is evaluated. Three rows stay partial or open and are the same three records since M01: the by-layer coverage floors (OD-M31), the axe and screen-reader half of the accessibility row because no browser-automation dependency is installed in this tree, and the `m12-done` tag, which the owner creates |
 
@@ -59,16 +59,16 @@ Host clock is UTC+07. The browser profile zone is UTC, so every instant in E06 i
 > vitest run --project integration
 
  Test Files  16 passed (16)
-      Tests  211 passed (211)
+      Tests  212 passed (212)
 ```
 
-The unit tier gained one file (`tests/unit/analytics.test.ts`, 28 cases) over M11's 24 files and 165 tests; the integration tier gained one file (`tests/integration/analytics.test.ts`, 19 cases) over M11's 15 files and 192 tests. The boundary check matters most for this milestone: Analytics sits at rank 13, imports only `targetForDay` from `../goals/public`, and the check passes with no cycle and no rank violation.
+The unit tier gained one file (`tests/unit/analytics.test.ts`, 28 cases) over M11's 24 files and 165 tests; the integration tier gained one file (`tests/integration/analytics.test.ts`, 20 cases) over M11's 15 files and 192 tests. The boundary check matters most for this milestone: Analytics sits at rank 13, imports only `targetForDay` from `../goals/public`, and the check passes with no cycle and no rank violation.
 
 ## E02 Production build
 
 - Requirement: the M12 card's runtime rows; the six new endpoints and A-14 must be in the route table.
 - Command: `npx next build`.
-- Result: exit 0. The route table now holds 82 rows against the 75 rows of `.artifacts/build-m11.log`; the seven M12 entries are the six API routes `ƒ /api/app/stats/daily`, `ƒ /api/app/stats/weekly`, `ƒ /api/app/stats/monthly`, `ƒ /api/app/stats/by-subject`, `ƒ /api/app/stats/goal-hit-rate` and `ƒ /api/app/stats/planned-vs-actual` plus the page `ƒ /statistics`. All 82 rows are dynamic (`ƒ`), the static generation pass reports 57 of 57 pages, and the build takes 37.7 s wall time on this machine. No M12 page is prerendered because every one of them reads the session cookie.
+- Result: exit 0 on both runs, the first after the chart fix and the second on the final tree; the route table holds 82 rows against the 75 rows of `.artifacts/build-m11.log`; the seven M12 entries are the six API routes `ƒ /api/app/stats/daily`, `ƒ /api/app/stats/weekly`, `ƒ /api/app/stats/monthly`, `ƒ /api/app/stats/by-subject`, `ƒ /api/app/stats/goal-hit-rate` and `ƒ /api/app/stats/planned-vs-actual` plus the page `ƒ /statistics`. All 82 rows are dynamic (`ƒ`), the static generation pass reports 57 of 57 pages, and each build finishes in under a minute on this machine. No M12 page is prerendered because every one of them reads the session cookie.
 
 ```
 ✓ Compiled successfully
@@ -124,11 +124,11 @@ The reconciliation the M12 card names (NFR-096) is pinned by the same-window cas
 
 - Requirement: DEFINITION-OF-DONE section 2 ("Coverage floors met ... and not lower than before"); the M12 card adds the `src/modules/analytics/**` floor.
 - Command: `npm run test:coverage` (`vitest run --coverage`, both projects).
-- Result: exit 0, 41 test files / 404 tests, so all nine per-path floors (kernel, exams, plans, timer, goals, calendar, tasks, notes, analytics) were met and no threshold error was printed.
+- Result: exit 0, 41 test files / 405 tests, so all nine per-path floors (kernel, exams, plans, timer, goals, calendar, tasks, notes, analytics) were met and no threshold error was printed.
 
 | Scope | % Stmts | % Branch | % Funcs | % Lines | Floor | State |
 |---|---|---|---|---|---|---|
-| `src/modules/analytics/**` | 97.89 | 82.02 | 96.87 | 98.11 | 80 / 70 / 70 / 80 | PASS |
+| `src/modules/analytics/**` | 98.41 | 82.02 | 98.41 | 98.73 | 80 / 70 / 70 / 80 | PASS |
 | `src/kernel/**` | 88.95 | 77.16 | 89.28 | 93.92 | 80 / 70 / 70 / 80 | PASS |
 | `src/modules/notes/**` | 91.97 | 89.93 | 100 | 93.75 | 80 / 70 / 70 / 80 | PASS |
 | `src/modules/plans/**` | 95.27 | 88.98 | 100 | 94.53 | 80 / 70 / 70 / 80 | PASS |
@@ -138,7 +138,7 @@ The reconciliation the M12 card names (NFR-096) is pinned by the same-window cas
 | `src/modules/timer/**` | 88.01 | 81.22 | 94.54 | 90.77 | 80 / 70 / 70 / 80 | PASS |
 | `src/modules/exams/**` | 87.5 | 86.72 | 91.42 | 90.41 | 80 / 70 / 70 / 80 | PASS |
 
-The overall figure is 47.99% statements, 37.45% branches, 46.09% functions and 48.9% lines across `src/**`, against M11's 47.46 / 37.71 / 45.67 / 48.43. Statements, functions and lines rose; branches fell by 0.26 points. The cause is the same one M11 recorded and is visible in the file list: the two new client files (`stats-view.tsx` at 562 lines and `stats-charts.tsx` at 257 lines) and the page carry no unit test, so their branches enter the denominator with only the integration and browser passes covering them. The uncovered remainder of `src/modules/analytics/service.ts` is lines 180 and 358 to 368, which are the defensive branches the endpoints cannot reach through a valid request. The by-layer floors the Definition of Done names (domain 90%, application 80%, overall 80%) are still neither enforced nor met, which is the OD-M31 gap M01 to M11 recorded, and E08 records this row as partial for that reason and for the accessibility one.
+The overall figure is 47.99% statements, 37.45% branches, 46.12% functions and 48.9% lines across `src/**`, against M11's 47.46 / 37.71 / 45.67 / 48.43. Statements, functions and lines rose; branches fell by 0.26 points. The cause is the same one M11 recorded and is visible in the file list: the two new client files (`stats-view.tsx` at 562 lines and `stats-charts.tsx` at 257 lines) and the page carry no unit test, so their branches enter the denominator with only the integration and browser passes covering them. The only uncovered lines in `src/modules/analytics/service.ts` are 354 to 364, which are `getRecordedDays`, the empty-state count the page calls and no endpoint reaches. The by-layer floors the Definition of Done names (domain 90%, application 80%, overall 80%) are still neither enforced nor met, which is the OD-M31 gap M01 to M11 recorded, and E08 records this row as partial for that reason and for the accessibility one.
 
 ## E06 Browser pass
 
@@ -216,7 +216,7 @@ HTTP latency was also sampled on `next start` against the dev database (a small 
 | Performance budget measured | PASS | E07 measures p95 against the 1,000 ms budget on a 10,000-session data set with the index confirmed |
 | No secret or personal data in the repository | PASS | The dev credentials and seeded accounts of this pass live in the dev database and `.artifacts` only; `.env.local` is untracked and no fixture in `tests/**` carries a real address |
 | Accessibility | PARTIAL | E06 checks the tap targets, the DOM order, the focus ring, `aria-invalid` on the range fields, the `figure`/`figcaption` pairing and the per-mark `title`. `axe` is not installed in this tree and no screen reader was driven, so the automated half of the row is unevaluated |
-| Docs updated as affected | PASS | [DATA-DICTIONARY.md](../03-data/DATA-DICTIONARY.md) needs no change because M12 adds no table; the routes implement [API-ENDPOINTS.md](../04-api/API-ENDPOINTS.md) STAT-01 to STAT-06 as written and A-14 implements [PAGE-SPECIFICATIONS.md](../05-ui/PAGE-SPECIFICATIONS.md); the documents this milestone changed are listed in section 10 of the record |
+| Docs updated as affected | PASS | [DATA-DICTIONARY.md](../04-database/DATA-DICTIONARY.md) needs no change because M12 adds no table; the routes implement [API-ENDPOINTS.md](../06-api-integrations/API-ENDPOINTS.md) STAT-01 to STAT-06 as written and A-14 implements [PAGE-SPECIFICATIONS.md](../05-ui-ux/PAGE-SPECIFICATIONS.md); the documents this milestone changed are listed in section 10 of the record |
 | Milestone-done tag | OPEN | The `m12-done` tag is the owner's to create |
 
 The milestone-level state is PARTIAL for the three reasons above: the by-layer coverage floors, the automated accessibility half and the tag. All three are the same three records M01 to M11 carry.

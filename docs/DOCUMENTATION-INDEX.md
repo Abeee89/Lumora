@@ -45,7 +45,7 @@ Product name in all documents: Lumora (the planning prompts call it "Study Track
 | [08-build/M10-COMPLETION-REPORT.md](08-build/M10-COMPLETION-REPORT.md) | M10 functionality, files, database changes, tests, findings, limitations, remaining tasks and recommended next milestone |
 | [08-build/M11-EVIDENCE.md](08-build/M11-EVIDENCE.md) | M11 commands, raw output, checklist status, the 14 unit and 23 integration cases by area, the browser measurements at four widths, the registry keys, the coverage measurement and the Definition of Done check |
 | [08-build/M11-COMPLETION-REPORT.md](08-build/M11-COMPLETION-REPORT.md) | M11 functionality, files, database changes, tests, findings, limitations, remaining tasks and recommended next milestone |
-| [08-build/M12-EVIDENCE.md](08-build/M12-EVIDENCE.md) | M12 commands, raw output, checklist status, the 28 unit and 19 integration cases by area, the performance probe with its EXPLAIN plan, the browser measurements at four widths, the coverage measurement and the Definition of Done check |
+| [08-build/M12-EVIDENCE.md](08-build/M12-EVIDENCE.md) | M12 commands, raw output, checklist status, the 28 unit and 20 integration cases by area, the performance probe with its EXPLAIN plans, the browser measurements at four widths, the coverage measurement and the Definition of Done check |
 | [08-build/M12-COMPLETION-REPORT.md](08-build/M12-COMPLETION-REPORT.md) | M12 functionality, files, database changes, tests, findings, limitations, remaining tasks and recommended next milestone |
 
 ## Root

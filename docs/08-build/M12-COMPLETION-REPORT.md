@@ -12,7 +12,7 @@ Two properties drove the design. The first is reconciliation: the day, week, mon
 
 The face is A-14 at `/statistics`, a server component that resolves the default 30-day range, checks the global empty-state rule of FR-087 (study recorded on three different days) and renders a client view. The client offers the 7-day, 30-day, this-month, 3-month and custom presets, performs the six reads in parallel per range change, and shows a skeleton, an error with retry, or the section for each block independently. No chart library is installed, so the four charts are CSS bars: each a `figure` with a `figcaption` and a `title` on every bar, so the chart and its numbers never separate (NFR-043). Every table becomes stacked label and value pairs below 768 px rather than a hidden table, so no figure is lost on a phone.
 
-Everything M12 claims is proven by a command run in this repository: typecheck, lint, the boundary check, 193 unit tests, 211 integration tests against PostgreSQL 18.6, a production build with 82 route rows, a coverage run with the analytics module against the floor M12 added, a performance probe on a 10,000-session, 100,000-day-row data set with the index confirmed by `EXPLAIN`, and browser checks at four viewport widths against the production build.
+Everything M12 claims is proven by a command run in this repository: typecheck, lint, the boundary check, 193 unit tests, 212 integration tests against PostgreSQL 18.6, a production build with 82 route rows, a coverage run with the analytics module against the floor M12 added, a performance probe on a 100,000-session, 100,000-day-row data set with the index confirmed by `EXPLAIN`, and browser checks at four viewport widths against the production build.
 
 M12 is not a full pass. `DEFINITION-OF-DONE.md checked` is partial for the same three reasons every milestone since M01 has recorded: the by-layer coverage floors, axe and the screen reader, and the owner's tag. Three defects were found and fixed in this pass; the one the static tiers could not see was a duplicated axis label on the monthly chart, which the browser pass caught.
 
@@ -84,7 +84,7 @@ The `stats-format.ts` file was part of the module's client work and is listed as
 
 ## 5. Database changes
 
-None. M12 adds no migration, no table, no column and no index. The read models query four existing tables and the existing indexes carry them: `ix_study_session_days_user_date` serves the daily, weekly, monthly, subject and planned reads with a bitmap index scan over `(user_id, local_date)`, and the plan read adds its own date index. The `EXPLAIN (ANALYZE, BUFFERS)` in E07 records the plan.
+None. M12 adds no migration, no table, no column and no index. The read models query four existing tables and the existing indexes carry them: `ix_study_session_days_user_date` serves the daily, weekly, monthly and by-subject reads, as E07's two plans show, and `ix_plan_entries_user_date` serves the plan side of planned versus actual. No sequential scan appears in either plan.
 
 Two decisions the milestone had to make, both recorded here because they change what a reader of the specification sees:
 
@@ -93,7 +93,17 @@ Two decisions the milestone had to make, both recorded here because they change 
 
 ## 6. Tests executed and results
 
-PENDING
+| Command | Result |
+|---|---|
+| `npm run verify` | exit 0. `tsc --noEmit` clean; `eslint .` clean; "Boundary check passed"; unit 25 files / 193 tests passed; integration 16 files / 212 tests passed |
+| `npx vitest run --project unit tests/unit/analytics.test.ts` | 28 tests passed |
+| `npx vitest run --project integration tests/integration/analytics.test.ts` | 20 tests passed against PostgreSQL 18.6 |
+| `npx next build` | exit 0, compiled successfully, 57 static pages generated, 82 route rows of which seven are new in M12 (`/api/app/stats/daily`, `/api/app/stats/weekly`, `/api/app/stats/monthly`, `/api/app/stats/by-subject`, `/api/app/stats/goal-hit-rate`, `/api/app/stats/planned-vs-actual` and `/statistics`) |
+| `npm run test:coverage` | exit 0, 41 files / 405 tests; `src/modules/analytics` at 98.41% statements, 82.02% branches, 98.41% functions and 98.73% lines against the 80 / 70 / 70 / 80 floor; the eight earlier floors pass; the overall total is 47.99 / 37.45 / 46.12 / 48.9 against M11's 47.46 / 37.71 / 45.67 / 48.43, which limitation 1 explains |
+| Performance probe | `.artifacts/m12-perf.ts` over 100,000 sessions and 100,000 day rows: p95 33.3 ms daily, 34.4 ms monthly, 44.8 ms by subject and 237.8 ms planned versus actual for a 24-month range, all inside the 1,000 ms budget, with the `ix_study_session_days_user_date` index scan confirmed by `EXPLAIN (ANALYZE, BUFFERS)` |
+| Browser checks | every check in E06 passed: the five presets and the custom range with its order and span messages, the six parallel reads, the Daily, Weekly and Monthly tabs, the timer and manual split, the by-subject shares with the archived label, the goal-hit sentence, the planned tables with signed variances, the stacked tables at 360, no horizontal overflow at 360, 768, 1280 or 2560, the 44 px targets, the focus rings and the empty state on the second account |
+
+Full commands, raw output and the measurement tables are in [M12-EVIDENCE.md](M12-EVIDENCE.md).
 
 ## 7. Technical findings and defects fixed
 
@@ -103,7 +113,7 @@ Three defects were found and three are recorded, plus six findings that shaped t
 |---|---|---|
 | The monthly chart printed `Oct 2026` at the left edge and again in the middle | `dateTicks` blanked a middle tick only when it matched the last label, and the monthly path passed the same formatter for the first and middle ticks | the middle tick now blanks when it repeats either end; the browser pass reads `Oct 2026`, a blank middle and `Nov 2026` (E06) |
 | `getTotalsBySubject` was reachable from the route but absent from the module barrel | the barrel was written before the by-subject route landed | re-exported from `public.ts`; the typecheck and the boundary check cover it (E01) |
-| The integration harness sent no `If-Match` on the archive and profile PATCH calls and expected `authentication_required` | the endpoints require the version guard and the missing-cookie code is `unauthenticated` | the harness sends `if-match` and the case expects `unauthenticated`; the 19 integration cases pass (E04) |
+| The integration harness sent no `If-Match` on the archive and profile PATCH calls and expected `authentication_required` | the endpoints require the version guard and the missing-cookie code is `unauthenticated` | the harness sends `if-match` and the case expects `unauthenticated`; the 20 integration cases pass (E04) |
 
 Findings, each of which a naive implementation would have got wrong:
 
@@ -116,10 +126,10 @@ Findings, each of which a naive implementation would have got wrong:
 
 ## 8. Known limitations
 
-1. **The by-layer coverage floors remain unmet** (OD-M31). M12 adds and passes the `src/modules/analytics/**` floor, and the overall total is reported in section 6, but the domain 90, application 80 and overall 80 targets that [DEFINITION-OF-DONE.md](../DEFINITION-OF-DONE.md) names are still neither enforced by `vitest.config.ts` nor met. The uncovered remainder is the UI layer, which no unit test renders in this tree.
+1. **The by-layer coverage floors remain unmet** (OD-M31). M12 adds and passes the `src/modules/analytics/**` floor, and the overall total is reported in section 6, but the domain 90, application 80 and overall 80 targets that [DEFINITION-OF-DONE.md](../07-roadmap/DEFINITION-OF-DONE.md) names are still neither enforced by `vitest.config.ts` nor met. The uncovered remainder is the UI layer, which no unit test renders in this tree.
 2. **axe and a screen reader are not available.** E06 checks tap targets, DOM order, focus rings, `aria-invalid`, the `figure`/`figcaption` pairing and the per-bar `title`, but the automated accessibility half of the Definition of Done stays unevaluated.
 3. **The charts are hand-built CSS bars.** A-14 permits it, and every chart is paired with its numbers, but there is no zoom, no data-point focus and no crosshair. The per-bar `title` is a convenience, as A-14 states.
-4. **Planned versus actual is the heaviest read.** Its p95 is 237.8 ms against the 1,000 ms budget, about five times the daily read, because it joins plan entries and the day allocations twice. It has no dedicated index; if a future data set pushes it over 700 ms, ADR-005's rollup tables become the next step rather than a new index.
+4. **Planned versus actual is the heaviest read.** Its p95 is 237.8 ms against the 1,000 ms budget, about five times the daily read, because it runs three queries over the window: the plan entries by `local_date`, a join of the day rows to `study_sessions` to attribute minutes to a plan entry, and the subject names. The join is proportional to the window, so a 24-month window on a 10,000-session account reads 9,984 day rows. No index is missing, and if a future data set pushes the read over 700 ms, ADR-005's rollup tables become the next step rather than a wider index.
 5. **One error message is deliberately local.** `invalid_date_range` in `src/ui/messages.ts` carries copy written for plans ("93 days or less"), so A-14 renders its own inline message from the `details` the API returns instead of calling `messageFor`. Consolidating that copy is a documentation-adjacent change for a later milestone.
 6. **The range presets are fixed.** 7 days, 30 days, this month, the last 3 months and custom are the only choices; there is no saved or shared range, and none is specified.
 7. **No export of the statistics view.** The M14 export covers the raw sessions, plans and goals, not the rendered charts.
@@ -154,7 +164,7 @@ PARTIAL, for the same three reasons M01 to M11 record:
 - axe cannot run in this tree and no screen reader was driven, so the automated half of the accessibility row is unevaluated; the manual half is in E06.
 - The `m12-done` tag is the owner's step, and no milestone-done tag exists.
 
-Everything else is checked: every FR in scope has behavior with no stub or placeholder, the earlier milestones show no regression, typecheck, lint and the boundary check are clean, 193 unit and 211 integration tests pass, the performance budget is measured with its index confirmed, no secret or personal data is in the repository, and the affected documents are updated.
+Everything else is checked: every FR in scope has behavior with no stub or placeholder, the earlier milestones show no regression, typecheck, lint and the boundary check are clean, 193 unit and 212 integration tests pass, the performance budget is measured with its index confirmed, no secret or personal data is in the repository, and the affected documents are updated.
 
 ## 12. Recommended next milestone
 

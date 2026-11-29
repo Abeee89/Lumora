@@ -1,6 +1,22 @@
 # Changelog
 
-Documentation changes and build evidence. M01 application code is tracked from 2026-11-19, M02 from 2026-11-20, M03 and M04 from 2026-11-21, M05 from 2026-11-22, M06 from 2026-11-23, M07 and M08 from 2026-11-25, M09 and M10 from 2026-11-27, and M11 from 2026-11-28.
+Documentation changes and build evidence. M01 application code is tracked from 2026-11-19, M02 from 2026-11-20, M03 and M04 from 2026-11-21, M05 from 2026-11-22, M06 from 2026-11-23, M07 and M08 from 2026-11-25, M09 and M10 from 2026-11-27, M11 from 2026-11-28, and M12 from 2026-11-29.
+
+## 2026-11-29, M12 statistics
+
+### Added
+- [08-build/M12-EVIDENCE.md](08-build/M12-EVIDENCE.md): environment and versions, one section per checkpoint with the command and raw output, per-row checklist status, the 28 unit and 20 integration cases by area, the performance probe with its two EXPLAIN plans, the browser measurements at four widths, the coverage measurement and the Definition of Done check.
+- [08-build/M12-COMPLETION-REPORT.md](08-build/M12-COMPLETION-REPORT.md): functionality, files, database changes (none), tests executed, technical findings, known limitations, remaining tasks, documents updated, Definition of Done level and recommended next milestone.
+- [OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G: the 2026-11-29 M12 execution row, limited to M12 records and stating that M12 stays open.
+- Application and tooling: `src/modules/analytics/**` (service and public) with `getDailyTotals`, `getWeeklyTotals`, `getMonthlyTotals`, `getTotalsBySubject`, `getGoalHitRate`, `getPlannedVsActual`, `getRecordedDays` and the pure helpers behind them (`resolveRange` with the 24-month cap, `apportionMinutes` and `percentShares` for largest-remainder reconciliation, the day, week and month bucketing and the goal-hit window); the six route files under `src/app/api/app/stats` covering STAT-01 to STAT-06; `src/app/statistics/page.tsx` (A-14) with `src/ui/forms/stats-view.tsx` and `src/ui/forms/stats-charts.tsx`, the four CSS bar charts that replace a chart library; `src/ui/forms/stats-format.ts`; the Statistics nav entry; the `statistics` block in `src/kernel/config.ts`; `statsRangeQuery` and `statsRequest` in `src/server/request-context.ts`.
+- Tests: `tests/unit/analytics.test.ts` (28 cases) and `tests/integration/analytics.test.ts` (20 cases), taking the unit tier to 25 files and 193 tests and the integration tier to 16 files and 212 tests, plus the six stats routes and wire schemas in `tests/integration/support/api.ts`, the `config.statistics` pins in `tests/unit/config.test.ts` and the `src/modules/analytics/**` coverage floor in `vitest.config.ts`.
+
+### Changed
+- [07-roadmap/MILESTONES.md](07-roadmap/MILESTONES.md): three M12 rows checked, the Definition of Done row left unchecked, and an "As built" note recording what shipped.
+- [IMPLEMENTATION-READINESS.md](IMPLEMENTATION-READINESS.md) sections 6 and 7: the M12 execution paragraph and the authorization sentence naming M13 as the next step.
+- [OPEN-DECISIONS.md](OPEN-DECISIONS.md), [README.md](../README.md), [docs/README.md](README.md), [DOCUMENTATION-INDEX.md](DOCUMENTATION-INDEX.md): build state, the M12 execution row and the inventory at 107 documents (27 build records).
+- `src/ui/forms/stats-charts.tsx`: the tick formatter takes a first, middle and last label and blanks the middle one when it repeats either end, so the monthly axis reads `Oct 2026`, a blank and `Nov 2026` instead of printing the first month twice.
+- `src/modules/analytics/service.ts` and `src/modules/analytics/public.ts`: the unused `monthStart` helper is removed.
 
 ## 2026-11-29, M11 notes
 
