@@ -121,6 +121,9 @@ export function NoteEditor({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteFailure, setDeleteFailure] = useState<string | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  /** NFR-054: while the browser is offline the edits stay here and the status says so. */
+  const [offline, setOffline] = useState(false);
 
   const dirty =
     title !== saved.title ||
@@ -128,14 +131,21 @@ export function NoteEditor({
     subjectId !== saved.subjectId ||
     topicId !== saved.topicId;
   const titleInvalid = title.trim().length === 0 || title.trim().length > titleMaxLength;
-  const status =
-    failure !== null || (titleInvalid && dirty) ? "Not saved" : inFlight || dirty ? "Saving" : "Saved";
+  const status = offline
+    ? "Offline. Changes are kept on this device."
+    : failure !== null || (titleInvalid && dirty)
+      ? "Not saved"
+      : inFlight || dirty
+        ? "Saving"
+        : "Saved";
 
   const valuesRef = useRef({ title, body, subjectId, topicId, dirty, failure });
   valuesRef.current = { title, body, subjectId, topicId, dirty, failure };
   const inFlightRef = useRef(false);
   const saveRef = useRef<() => Promise<void>>(async () => {});
   const previewSeq = useRef(0);
+  /** The restore effect owns the first read; the write effect must not clear it first. */
+  const draftFirstPass = useRef(true);
 
   const topicsOf = (id: string) =>
     subjects.find((subject) => subject.id === id)?.topics ?? [];
@@ -300,9 +310,15 @@ export function NoteEditor({
       return;
     }
     window.localStorage.removeItem(draftKey);
-    router.push("/notes");
+    // A-11: the list announces "Note deleted" through its polite live region.
+    router.push("/notes?deleted=1");
   };
 
+  /**
+   * NOTE-05 renders the stored note, so the preview follows a save rather than a keystroke:
+   * typing alone cannot be previewed without a second sanitizer in the browser (ADR-007).
+   * Autosave lands within `autosaveDelayMs`, then this refresh shows the saved text.
+   */
   useEffect(() => {
     const seq = ++previewSeq.current;
     const handle = window.setTimeout(() => {
@@ -312,9 +328,9 @@ export function NoteEditor({
       ).then((result) => {
         if (result.ok && seq === previewSeq.current) setHtml(result.data.html);
       });
-    }, 600);
+    }, 300);
     return () => window.clearTimeout(handle);
-  }, [body, allowImages, note.id]);
+  }, [allowImages, note.id, saved.body]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -323,6 +339,12 @@ export function NoteEditor({
   }, [dirty, title, body, subjectId, topicId, autosaveDelayMs]);
 
   useEffect(() => {
+    // The restore effect below runs after this one, so the first pass must not delete the
+    // draft it is about to read (NFR-054).
+    if (draftFirstPass.current) {
+      draftFirstPass.current = false;
+      return;
+    }
     if (!dirty) {
       window.localStorage.removeItem(draftKey);
       return;
@@ -396,6 +418,25 @@ export function NoteEditor({
     return () => window.removeEventListener("online", handler);
   }, []);
 
+  /** NFR-054: the status names the offline state instead of pretending a save happened. */
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
+  /** A6: leaving with unsaved text asks first, with "Leave" and "Stay". */
+  const guardLeaving = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!valuesRef.current.dirty) return;
+    event.preventDefault();
+    setLeaveOpen(true);
+  };
+
   return (
     <div className="space-y-4">
       <div role="status" aria-live="polite" className="sr-only">
@@ -406,11 +447,7 @@ export function NoteEditor({
         <span className="hidden sm:inline">
           <a
             href="/notes"
-            onClick={(event) => {
-              if (valuesRef.current.dirty && !window.confirm("This note has text that is not saved yet. Leave anyway?")) {
-                event.preventDefault();
-              }
-            }}
+            onClick={guardLeaving}
             className="text-primary underline underline-offset-2 hover:text-primary-hover"
           >
             Notes
@@ -422,11 +459,7 @@ export function NoteEditor({
         </span>
         <a
           href="/notes"
-          onClick={(event) => {
-            if (valuesRef.current.dirty && !window.confirm("This note has text that is not saved yet. Leave anyway?")) {
-              event.preventDefault();
-            }
-          }}
+          onClick={guardLeaving}
           className="inline-flex min-h-11 items-center text-primary underline underline-offset-2 sm:hidden"
         >
           Back to Notes
@@ -619,7 +652,11 @@ export function NoteEditor({
         </section>
       </div>
 
-      <Dialog open={deleteOpen} title="Delete this note?" onClose={() => setDeleteOpen(false)}>
+      <Dialog
+        open={deleteOpen}
+        title={`Delete note "${title.trim() === "" ? "Untitled note" : title}"?`}
+        onClose={() => setDeleteOpen(false)}
+      >
         <div className="space-y-4">
           <p className="text-sm text-ink-2">
             The note is removed for good and disappears from every subject and topic view.
@@ -637,6 +674,18 @@ export function NoteEditor({
               {deleteFailure}
             </p>
           )}
+        </div>
+      </Dialog>
+
+      <Dialog open={leaveOpen} title="Leave this page?" onClose={() => setLeaveOpen(false)}>
+        <div className="space-y-4">
+          <p className="text-sm text-ink-2">You have changes that are not saved.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => router.push("/notes")}>Leave</Button>
+            <Button variant="secondary" onClick={() => setLeaveOpen(false)}>
+              Stay
+            </Button>
+          </div>
         </div>
       </Dialog>
 

@@ -246,7 +246,8 @@ describe("profile endpoints", () => {
     // is NO ACTION; timer purges before sessions and subjects because a live run
     // references both; sessions purge before plans so the plan link (SET NULL, EC-022)
     // never blocks the cascade; goals purge before topics and subjects because
-    // subject_goals -> subjects is NO ACTION (BR-029 keeps an archived subject).
+    // subject_goals -> subjects is NO ACTION (BR-029 keeps an archived subject); notes
+    // purge before topics and subjects because both note FKs are NO ACTION.
     expect(purgeHandlers.keys()).toEqual([
       "profile",
       "auth",
@@ -256,6 +257,7 @@ describe("profile endpoints", () => {
       "sessions",
       "goals",
       "tasks",
+      "notes",
       "topics",
       "subjects",
     ]);
@@ -267,6 +269,7 @@ describe("profile endpoints", () => {
       "sessions",
       "goals",
       "tasks",
+      "notes",
       "subjects",
       "topics",
     ]);

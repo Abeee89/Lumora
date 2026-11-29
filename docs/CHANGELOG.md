@@ -1,6 +1,34 @@
 # Changelog
 
-Documentation changes and build evidence. M01 application code is tracked from 2026-11-19, M02 from 2026-11-20, M03 and M04 from 2026-11-21, M05 from 2026-11-22, M06 from 2026-11-23, M07 and M08 from 2026-11-25, and M09 and M10 from 2026-11-27.
+Documentation changes and build evidence. M01 application code is tracked from 2026-11-19, M02 from 2026-11-20, M03 and M04 from 2026-11-21, M05 from 2026-11-22, M06 from 2026-11-23, M07 and M08 from 2026-11-25, M09 and M10 from 2026-11-27, and M11 from 2026-11-28.
+
+## 2026-11-29, M11 notes
+
+### Added
+- [08-build/M11-EVIDENCE.md](08-build/M11-EVIDENCE.md): environment and versions, one section per checkpoint with the command and raw output, per-row checklist status, the 14 unit and 23 integration cases by area, the coverage measurement, the browser measurements at four widths, the registry keys and the Definition of Done check.
+- [08-build/M11-COMPLETION-REPORT.md](08-build/M11-COMPLETION-REPORT.md): functionality, files, database changes, tests executed, technical findings, known limitations, remaining tasks, documents updated, Definition of Done level and recommended next milestone.
+- [OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G: the 2026-11-29 M11 execution row, limited to M11 records and stating that M11 stays open.
+- Application and tooling: `db/migrations/0010_notes.sql`; `src/modules/notes/**` (service, render, public) with the ADR-007 pipeline (`remark-parse`, `remark-rehype`, `rehype-sanitize`, `rehype-stringify`), the microsecond keyset cursor and the purge and export hooks; `src/app/api/app/notes/route.ts`, `src/app/api/app/notes/[noteId]/route.ts` and `src/app/api/app/notes/[noteId]/render/route.ts` covering NOTE-01 to NOTE-06; `src/app/notes/page.tsx` (A-10) and `src/app/notes/[noteId]/page.tsx` (A-11); `src/ui/forms/note-list.tsx` and `src/ui/forms/note-editor.tsx`; the Notes nav entry; the `notes` block in `src/kernel/config.ts`; the note request schemas in `src/server/request-context.ts`; the `notes` purge handler and export contributor in `src/server/container.ts`.
+- Tests: `tests/integration/notes.test.ts` (23 cases) and `tests/unit/notes.test.ts` (14 cases), taking the unit tier to 24 files and 165 tests and the integration tier to 15 files and 192 tests, plus the note routes and wire schemas in `tests/integration/support/api.ts`, the `notes` registry keys in `tests/integration/profile.test.ts` and the `config.notes` pins in `tests/unit/config.test.ts`.
+- Dependencies: `unified`, `remark-parse`, `remark-rehype`, `rehype-sanitize` and `rehype-stringify`.
+
+### Changed
+- [07-roadmap/MILESTONES.md](07-roadmap/MILESTONES.md): four M11 rows checked, the Definition of Done row left unchecked, and an "As built" note recording what shipped.
+- [IMPLEMENTATION-READINESS.md](IMPLEMENTATION-READINESS.md) sections 6 and 7: the M11 execution paragraph and the authorization sentence naming M12 as the next step.
+- [OPEN-DECISIONS.md](OPEN-DECISIONS.md), [README.md](../README.md), [docs/README.md](README.md), [DOCUMENTATION-INDEX.md](DOCUMENTATION-INDEX.md): build state, the M11 execution row and the inventory at 105 documents (25 build records).
+- `src/ui/forms/timer-screen.tsx` and `src/app/timer/page.tsx`: the post-session panel gains the topic status and the note field, and one Save writes both through PATCH and NOTE-02 under one reused key (FR-049).
+- `src/ui/control.tsx` (`Button.pressed` renders `aria-pressed`, `Textarea` accepts `className`), `src/ui/dialog.tsx` (the `wide` size), `src/ui/format.ts` (`formatEditedAt`) and `src/ui/forms/feedback.ts` (the `characters` unit of the `input_too_large` detail).
+- `vitest.config.ts`: the `src/modules/notes/**` coverage floor.
+
+### Fixed
+- A dead `_character` loop variable failed `eslint .`; the character counter reads `charCodeAt` and binds nothing, so it still counts characters rather than UTF-16 units.
+- The sanitize allowlist carried `del`, which `remark-parse` without GFM never emits; the entry left the allowlist and the unit case that renders every construct the help lists still passes.
+- A refused URL scheme was reported as clean because `rehype-sanitize` drops a `javascript:` link silently; `schemeOf` and `schemeAllowed` inspect links and images before sanitizing and set `blocked`.
+- The preview never caught up with the autosave: the effect depended on the edited body; it now depends on `[allowImages, note.id, saved.body]` with a 300 ms delay, so it renders stored text after a save.
+- The draft was deleted before the restore effect could read it, because the write effect runs first and clears the key when `dirty` is false; a `draftFirstPass` ref makes its first pass a no-op, and the browser pass reads the restore notice and the text after a reload.
+- A-10 announced nothing after a delete; it now reads `?deleted=1` and announces "Note deleted" once through a polite live region.
+- The delete confirm used a generic title; it is now `Delete note "<title>"?`.
+- The status had no offline state; it now reads "Offline. Changes are kept on this device." and keeps the Retry path for the failed save.
 
 ## 2026-11-27, M10 tasks and priorities
 

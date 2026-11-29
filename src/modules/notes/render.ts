@@ -34,7 +34,6 @@ const BASE_TAGS = [
   "hr",
   "strong",
   "em",
-  "del",
   "code",
   "pre",
   "blockquote",
@@ -97,11 +96,20 @@ function walkHast(node: WalkNode, visit: (node: WalkNode) => void): void {
   for (const child of node.children ?? []) walkHast(child, visit);
 }
 
-const UNSAFE_SCHEME = /^(javascript|vbscript|data):/i;
+/** ADR-007: links may use http, https or mailto; images only http or https. */
+function schemeAllowed(scheme: string, image: boolean): boolean {
+  return scheme === "http" || scheme === "https" || (!image && scheme === "mailto");
+}
+
+/** The scheme of an absolute URL, or null for a relative one (`/a`, `#b`, `./c`). */
+function schemeOf(url: string): string | null {
+  const match = /^([a-z][a-z0-9+.-]*):/i.exec(url.trim());
+  return match?.[1]?.toLowerCase() ?? null;
+}
 
 /**
  * Anything the pipeline would silently drop: a raw HTML node, an image when images are
- * off, or a link/image whose URL scheme is not allow-listed. Code spans and fenced code
+ * off, or a link/image whose scheme the allow-list refuses. Code spans and fenced code
  * are not scanned, so a note that teaches HTML does not report a block.
  */
 function detectBlocked(tree: MdastRoot, allowImages: boolean): boolean {
@@ -109,8 +117,9 @@ function detectBlocked(tree: MdastRoot, allowImages: boolean): boolean {
   walkMdast(tree as unknown as WalkNode, (node) => {
     if (node.type === "html") blocked = true;
     if (node.type === "image" && !allowImages) blocked = true;
-    if ((node.type === "link" || node.type === "image") && node.url !== undefined && UNSAFE_SCHEME.test(node.url.trim())) {
-      blocked = true;
+    if ((node.type === "link" || node.type === "image") && typeof node.url === "string") {
+      const scheme = schemeOf(node.url);
+      if (scheme !== null && !schemeAllowed(scheme, node.type === "image")) blocked = true;
     }
   });
   return blocked;

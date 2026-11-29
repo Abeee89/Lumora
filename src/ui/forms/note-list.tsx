@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 import { apiRequest, type ApiFailure } from "../api-client";
 import {
@@ -70,6 +70,15 @@ export function NoteList({
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [announcement, setAnnouncement] = useState("");
+
+  // A-11: the editor returns here with `?deleted=1` so the polite region says so once.
+  const searchParams = useSearchParams();
+  const announcedDeleted = useRef(false);
+  useEffect(() => {
+    if (announcedDeleted.current || searchParams.get("deleted") !== "1") return;
+    announcedDeleted.current = true;
+    setAnnouncement("Note deleted");
+  }, [searchParams]);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newSubjectId, setNewSubjectId] = useState(subjects[0]?.id ?? "");
@@ -263,6 +272,11 @@ export function NoteList({
                 >
                   {row.title}
                 </a>
+                {row.bodyPreview.trim() === "" ? (
+                  <p className="mt-1 text-sm text-muted">No text yet</p>
+                ) : (
+                  <p className="mt-1 line-clamp-2 text-sm text-ink-2">{row.bodyPreview}</p>
+                )}
                 <p className="mt-1 text-sm text-ink-2">
                   {[subjectName(row.subjectId), topicName(row.topicId)]
                     .filter((part): part is string => part !== null)

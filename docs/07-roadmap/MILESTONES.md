@@ -398,11 +398,12 @@ M00 close-out is complete for evidence and teardown, but M00 is not a full pass 
 - **Tests:** XSS corpus; conflict integration test with two writers; offline-then-save; ownership contract.
 - **Acceptance criteria:** AC-FR-100-* to AC-FR-104-*; AC-FR-049-* (note prompt part).
 - **Completion checklist:**
-  - [ ] Create, edit, autosave, render, delete work
-  - [ ] XSS corpus passes with no script or event-handler survivors
-  - [ ] Conflict resolution verified
-  - [ ] Purge handler and export contributor registered
+  - [x] Create, edit, autosave, render, delete work
+  - [x] XSS corpus passes with no script or event-handler survivors
+  - [x] Conflict resolution verified
+  - [x] Purge handler and export contributor registered
   - [ ] DEFINITION-OF-DONE.md checked
+- **As built (2026-11-29):** evidence, per-row proof and the open rows are in [08-build/M11-EVIDENCE.md](../08-build/M11-EVIDENCE.md); the record is [08-build/M11-COMPLETION-REPORT.md](../08-build/M11-COMPLETION-REPORT.md). Shipped: the Notes module at rank 10 with `createNote`, `getNote`, `listNotes`, `editNote`, `deleteNote`, `purgeNotes` and `exportNotes` plus the ADR-007 render pipeline (`remark-parse`, `remark-rehype`, `rehype-sanitize`, `rehype-stringify`) in `render.ts`; the three route files behind NOTE-01 to NOTE-06 under `/api/app/notes`; A-10 at `/notes` and A-11 at `/notes/[noteId]` with the 5-second autosave, the sanitized preview, the draft copy, the offline state, the leave guard and the three-way conflict choice; the `notes` table in `0010_notes.sql`; the `notes` purge handler and export contributor registered after `tasks` and before `topics` and `subjects`; and the FR-049 post-session panel that writes the topic status and the note through one Save. The `DEFINITION-OF-DONE.md checked` row stays unchecked: the by-layer coverage floors are still unmet and the overall total is 47.46% statements against M10's 49.03% because the two new client files carry no unit test, axe cannot run and no screen reader was driven, and the `m11-done` tag is the owner's step.
 
 ### M12 Statistics
 

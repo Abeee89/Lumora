@@ -14,6 +14,9 @@ describe("config (NFR-062)", () => {
     expect(config.auth.passwordMinLength).toBe(10); // NFR-011
     expect(config.auth.lockoutFailureThreshold).toBe(5); // NFR-012
     expect(config.auth.sessionLifetimeDays).toBe(30); // NFR-013
+    expect(config.notes.titleMaxLength).toBe(200); // AC-FR-100-2
+    expect(config.notes.bodyMaxLength).toBe(100_000); // AC-FR-100-4
+    expect(config.notes.pageSize).toBeLessThanOrEqual(config.notes.maxPageSize); // NOTE-01
   });
 
   it("keeps every range ordered", () => {
