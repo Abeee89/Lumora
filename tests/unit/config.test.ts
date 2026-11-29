@@ -17,6 +17,10 @@ describe("config (NFR-062)", () => {
     expect(config.notes.titleMaxLength).toBe(200); // AC-FR-100-2
     expect(config.notes.bodyMaxLength).toBe(100_000); // AC-FR-100-4
     expect(config.notes.pageSize).toBeLessThanOrEqual(config.notes.maxPageSize); // NOTE-01
+    expect(config.statistics.maxRangeMonths).toBe(24); // FR-086
+    expect(config.statistics.defaultRangeDays).toBe(30); // STAT-01
+    expect(config.statistics.emptyStateMinDays).toBe(3); // FR-087
+    expect(config.statistics.performanceBudgetMs).toBeLessThanOrEqual(1000); // NFR-072
   });
 
   it("keeps every range ordered", () => {

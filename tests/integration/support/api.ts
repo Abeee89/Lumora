@@ -76,6 +76,12 @@ import {
   PATCH as patchNote,
 } from "@/app/api/app/notes/[noteId]/route";
 import { GET as renderNote } from "@/app/api/app/notes/[noteId]/render/route";
+import { GET as getStatsDaily } from "@/app/api/app/stats/daily/route";
+import { GET as getStatsWeekly } from "@/app/api/app/stats/weekly/route";
+import { GET as getStatsMonthly } from "@/app/api/app/stats/monthly/route";
+import { GET as getStatsBySubject } from "@/app/api/app/stats/by-subject/route";
+import { GET as getStatsGoalHitRate } from "@/app/api/app/stats/goal-hit-rate/route";
+import { GET as getStatsPlannedVsActual } from "@/app/api/app/stats/planned-vs-actual/route";
 import type { Database } from "@/kernel/db";
 import { container } from "@/server/container";
 
@@ -355,6 +361,17 @@ async function dispatch(method: string, path: string, request: Request): Promise
     if (method === "GET") return getNote(request, params);
     if (method === "PATCH") return patchNote(request, params);
     if (method === "DELETE") return deleteNote(request, params);
+  }
+
+  const statsPath = /^\/api\/app\/stats\/(daily|weekly|monthly|by-subject|goal-hit-rate|planned-vs-actual)$/.exec(path);
+  if (method === "GET" && statsPath !== null) {
+    const action = statsPath[1] ?? "";
+    if (action === "daily") return getStatsDaily(request);
+    if (action === "weekly") return getStatsWeekly(request);
+    if (action === "monthly") return getStatsMonthly(request);
+    if (action === "by-subject") return getStatsBySubject(request);
+    if (action === "goal-hit-rate") return getStatsGoalHitRate(request);
+    return getStatsPlannedVsActual(request);
   }
 
   const signInPath = /^\/api\/app\/auth\/sign-ins\/([^/]+)$/.exec(path);
@@ -748,6 +765,101 @@ export const calendarDayDetailSchema = z
 
 export type CalendarMonthWire = z.infer<typeof calendarMonthSchema>;
 export type CalendarDayDetailWire = z.infer<typeof calendarDayDetailSchema>;
+
+/** API-SCHEMAS section 16. Strict: a field the spec does not list fails the test. */
+const statsMinutes = z.number().int().min(0);
+
+export const statsDailySchema = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    days: z.array(
+      z
+        .object({
+          date: z.string(),
+          minutes: statsMinutes,
+          timerMinutes: statsMinutes,
+          manualMinutes: statsMinutes,
+        })
+        .strict(),
+    ),
+    totalMinutes: statsMinutes,
+  })
+  .strict();
+
+export const statsWeeklySchema = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    weeks: z.array(
+      z.object({ weekStart: z.string(), minutes: statsMinutes, partial: z.boolean() }).strict(),
+    ),
+    totalMinutes: statsMinutes,
+  })
+  .strict();
+
+export const statsMonthlySchema = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    months: z.array(
+      z.object({ month: z.string(), minutes: statsMinutes, current: z.boolean() }).strict(),
+    ),
+    totalMinutes: statsMinutes,
+  })
+  .strict();
+
+export const statsBySubjectSchema = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    subjects: z.array(
+      z
+        .object({
+          subjectId: z.string(),
+          name: z.string(),
+          archived: z.boolean(),
+          minutes: statsMinutes,
+          percent: z.number().int().min(0).max(100),
+        })
+        .strict(),
+    ),
+    totalMinutes: statsMinutes,
+  })
+  .strict();
+
+export const statsGoalHitRateSchema = z.union([
+  z
+    .object({
+      from: z.string(),
+      to: z.string(),
+      daysMet: statsMinutes,
+      daysTotal: statsMinutes,
+      percent: z.number().int().min(0).max(100),
+    })
+    .strict(),
+  z.object({ from: z.string(), to: z.string(), noData: z.literal(true) }).strict(),
+]);
+
+const statsVarianceSchema = z.object({ plannedMin: statsMinutes, actualMin: statsMinutes, varianceMin: z.number().int() });
+
+export const statsPlannedVsActualSchema = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    byDay: z.array(statsVarianceSchema.extend({ date: z.string() }).strict()),
+    bySubject: z.array(statsVarianceSchema.extend({ subjectId: z.string() }).strict()),
+    byEntry: z.array(statsVarianceSchema.extend({ planEntryId: z.string() }).strict()),
+    hasPlan: z.boolean(),
+  })
+  .strict();
+
+export type StatsDailyWire = z.infer<typeof statsDailySchema>;
+export type StatsWeeklyWire = z.infer<typeof statsWeeklySchema>;
+export type StatsMonthlyWire = z.infer<typeof statsMonthlySchema>;
+export type StatsBySubjectWire = z.infer<typeof statsBySubjectSchema>;
+export type StatsGoalHitRateWire = z.infer<typeof statsGoalHitRateSchema>;
+export type StatsPlannedVsActualWire = z.infer<typeof statsPlannedVsActualSchema>;
 
 /** API-SCHEMAS section 11. Strict: a field the spec does not list fails the test. */
 export const todoSchema = z

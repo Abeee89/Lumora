@@ -6,10 +6,17 @@
 import { z } from "zod";
 
 import { config } from "../kernel/config";
+import type { Database } from "../kernel/db";
 import { AppError } from "../kernel/errors";
 import { clientIp, cookieHeader } from "../kernel/http";
 import { isRealLocalDate } from "../kernel/time";
+import {
+  resolveRange,
+  type StatsContext,
+  type StatsRange,
+} from "../modules/analytics/public";
 import * as auth from "../modules/auth/public";
+import { getUserClockContext } from "../modules/profile/public";
 import { container, sessionCookieName, type Container } from "./container";
 
 export const signUpSchema = z
@@ -322,6 +329,18 @@ export const renderNoteQuery = z
   .object({ allowImages: z.enum(["true", "false"]).optional() })
   .strict();
 
+/**
+ * STAT-01..06 query (`StatsRangeQuery`, API-SCHEMAS section 16): two optional local
+ * dates. The module owns the defaults, the order and the 24-month span (FR-086); the
+ * adapter asserts that each value names a real calendar day.
+ */
+export const statsRangeQuery = z
+  .object({
+    from: z.string().refine(isRealLocalDate, { message: "not a local date" }).optional(),
+    to: z.string().refine(isRealLocalDate, { message: "not a local date" }).optional(),
+  })
+  .strict();
+
 export const sessionMaxAgeSeconds = config.auth.sessionLifetimeDays * 24 * 60 * 60;
 
 export function defaultContainer(): Container {
@@ -434,4 +453,42 @@ export async function enforceUserRate(
   } catch (error) {
     if (error instanceof AppError) throw error;
   }
+}
+
+/**
+ * STAT-01..06 glue, shared by the six statistics routes: the query shape, the caller's
+ * clock and the validated range (FR-086). The module still owns the range rules; this
+ * only turns a `Request` into the arguments they need.
+ */
+export async function statsRequest(
+  request: Request,
+  c: Container,
+  identity: auth.SessionIdentity,
+): Promise<{
+  database: Database;
+  userId: string;
+  context: StatsContext;
+  range: StatsRange;
+}> {
+  const parsed = statsRangeQuery.safeParse(
+    Object.fromEntries(new URL(request.url).searchParams),
+  );
+  if (!parsed.success) {
+    throw new AppError("validation_failed", {
+      details: {
+        fields: parsed.error.issues.map((issue) => ({
+          path: issue.path.join(".") || "query",
+          rule: issue.code,
+        })),
+      },
+    });
+  }
+  const clock = await getUserClockContext(c.database, identity.userId);
+  const context: StatsContext = { now: new Date(), ...clock };
+  return {
+    database: c.database,
+    userId: identity.userId,
+    context,
+    range: resolveRange(parsed.data, context),
+  };
 }

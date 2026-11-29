@@ -117,8 +117,12 @@ export const config = {
     overlapGridMinutes: 15, // P2-06
   },
   statistics: {
-    maxRangeMonths: 24, // FR-080
+    maxRangeMonths: 24, // FR-086
     performanceBudgetMs: 1000, // NFR-003
+    /** PROPOSED (FR-086): the default view is the last 30 local days. */
+    defaultRangeDays: 30,
+    /** FR-087: fewer than this many days with study data shows the empty state. */
+    emptyStateMinDays: 3,
   },
   idempotency: {
     /** R8. */

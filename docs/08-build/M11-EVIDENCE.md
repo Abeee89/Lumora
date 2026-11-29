@@ -14,10 +14,11 @@
 
 | M11 completion row | State | Evidence |
 |---|---|---|
-| Notes CRUD, preview and list filters work | PASS | E03 pins the render pipeline and the cursor round-trip in 14 unit cases; E04 runs 23 integration cases over NOTE-01 to NOTE-06, including the microsecond cursor, the archived-subject rules, the version guard and the idempotent create; E06 drove the production build and created, edited, previewed, filtered and deleted real notes at four widths |
-| FR-049 post-session note prompt works | PASS | E06: a 65-second stopwatch run on `Limits` opened the post-session panel, saved the status `Done` and the note in one action, and the run created `Limits session note` on the topic through NOTE-02 |
-| Purge handler and export contributor registered | PASS | E07: `notes` is registered in both registries before `topics` and `subjects`; the profile registry test that pins both key lists names `notes` and is green in E01 |
-| DEFINITION-OF-DONE.md checked | PARTIAL | E08: every milestone-level item is evaluated. Three rows stay partial or open and are the same three records since M01: the by-layer coverage floors (OD-M31), the axe and screen-reader half of the accessibility row because no browser-automation dependency is installed in this tree, and the `m11-done` tag, which the owner creates |
+| Create, edit, autosave, render, delete work | PASS | E03 pins the render pipeline and the cursor round-trip in 14 unit cases; E04 runs 23 integration cases over NOTE-01 to NOTE-06, including the microsecond cursor, the archived-subject rules, the version guard and the idempotent create; E06 drove the production build and created, autosaved, edited, previewed, filtered and deleted real notes at four widths, and the same pass saved the FR-049 post-session status and note in one action |
+| XSS corpus passes with no script or event-handler survivors | PASS | E03's first two cases run the NFR-015 corpus through `renderNoteMarkdown` and assert no `script`, event-handler attribute, frame, style attribute or hostile URL survives, while `blocked` is set and the safe text is kept; E04's render cases repeat the corpus through NOTE-05 |
+| Conflict resolution verified | PASS | E04 answers a stale save with the full current note and never merges (EC-020, AC-FR-103-1); E06 drove the dialog against a second writer and exercised `Keep mine` (version 10 to 12) and `Keep both as two notes` (the copy landed in the list and the editor adopted the other version) |
+| Purge handler and export contributor registered | PASS | E07: `notes` is registered in both registries after `tasks` and before `topics` and `subjects`; the profile registry test that pins both key lists names `notes` and is green in E01 |
+| DEFINITION-OF-DONE.md checked | PARTIAL | E08: every milestone-level item is evaluated. Three rows stay partial or open and are the same three records since M01: the by-layer coverage floors (OD-M31) together with the lower overall total, the axe and screen-reader half of the accessibility row because no browser-automation dependency is installed in this tree, and the `m11-done` tag, which the owner creates |
 
 ## Environment and versions
 
