@@ -17,9 +17,9 @@ import {
   TextLink,
   formId,
 } from "../control";
+import { clockText } from "../format";
 import { SubjectDot } from "../subject-dot";
 import { failureBody } from "./feedback";
-import { dailyGoalError } from "./goal-fields";
 import {
   onboardingStepHeadings,
   stepAfter,
@@ -68,13 +68,6 @@ const primaryGoalOptions: readonly { value: string; label: string; hint: string 
     hint: "We suggest a steady daily goal over long sessions.",
   },
 ];
-
-function clockText(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  const minutes = Math.floor(safe / 60);
-  const rest = safe % 60;
-  return `${minutes}:${String(rest).padStart(2, "0")}`;
-}
 
 function hoursText(minutes: number): string {
   if (minutes % 60 === 0) return `${minutes / 60} h`;

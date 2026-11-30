@@ -27,7 +27,9 @@ export function Shell({
   signedIn: boolean;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const items = signedIn ? visibleNav(primaryNav) : [];
+  const bare = bareRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">

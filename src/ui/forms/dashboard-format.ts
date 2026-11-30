@@ -46,16 +46,6 @@ export function timerSeconds(timer: TimerState, nowMs: number): number {
   return Math.max(0, (Date.parse(timer.phaseEndsAt ?? timer.serverTime) - anchor) / 1000);
 }
 
-/** `12:30`, or `1:02:30` once the run passes an hour. */
-export function clockText(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const rest = safe % 60;
-  const pad = (value: number): string => String(value).padStart(2, "0");
-  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`;
-}
-
 /** A-2 exam strip: "12 days", "1 day" on the eve, "Today" on the day. */
 export function countdownText(countdown: ExamCountdown): string {
   if (countdown.isToday) return "Today";

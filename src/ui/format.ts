@@ -3,6 +3,20 @@ export function countText(count: number, singular: string, plural: string): stri
   return count === 1 ? `1 ${singular}` : `${count} ${plural}`;
 }
 
+/**
+ * A duration on a timer face: `mm:ss`, and `h:mm:ss` once it passes an hour. Used by the
+ * Timer screen (A-3), the guided first session (A-1) and the Dashboard card (A-2), so all
+ * three faces count the same way.
+ */
+export function clockText(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const rest = safe % 60;
+  const pad = (value: number): string => String(value).padStart(2, "0");
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`;
+}
+
 /** Shared display formatting for timestamps shown next to records. */
 export function formatLastActive(iso: string, now: Date = new Date()): string {
   const then = new Date(iso);

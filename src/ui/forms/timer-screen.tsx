@@ -18,7 +18,7 @@ import {
   Textarea,
   formId,
 } from "../control";
-import { formatLocalDate, timeInZone } from "../format";
+import { clockText, formatLocalDate, timeInZone } from "../format";
 import { SubjectDot } from "../subject-dot";
 import { DailyGoalDialog } from "./daily-goal-dialog";
 import { failureBody } from "./feedback";
@@ -56,15 +56,6 @@ const HEARTBEAT_MS = 60_000;
 const BOUNDARY_RETRY_MS = 5_000;
 
 type Command = "start" | "replace" | "pause" | "resume" | "stop" | "status" | null;
-
-function clockText(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const rest = safe % 60;
-  const pad = (value: number): string => String(value).padStart(2, "0");
-  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`;
-}
 
 /** Seconds on the face: the countdown for a Pomodoro, the focus time for a stopwatch. */
 function faceSeconds(timer: TimerState, nowMs: number): number {

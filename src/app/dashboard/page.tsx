@@ -55,7 +55,10 @@ export default async function DashboardPage() {
       attempt(() => listSubjects(database, session.userId, true)),
       attempt(() => listSessions(database, session.userId, { limit: 5 })),
       attempt(() => getGoalProgress(database, session.userId, today, context)),
-      attempt(async () => ({ timer: await getTimerState(database, session.userId, now) })),
+      attempt(async () => ({
+        timer: await getTimerState(database, session.userId, now),
+        serverTime: now.toISOString(),
+      })),
       attempt(() =>
         listPlanEntries(
           database,

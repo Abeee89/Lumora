@@ -11,10 +11,10 @@ import type { TimerState } from "@/modules/timer/public";
 
 import { apiRequest, type ApiFailure } from "../api-client";
 import { Button, ButtonLink, Hint, Label, SelectInput, TextLink, formId } from "../control";
-import { timeInZone } from "../format";
+import { clockText, timeInZone } from "../format";
 import { DailyGoalDialog } from "./daily-goal-dialog";
 import { CardError, CardUnavailable, DashboardCard } from "./dashboard-card";
-import { clockText, goalArcLabel, timerSeconds } from "./dashboard-format";
+import { goalArcLabel, timerSeconds } from "./dashboard-format";
 import { ExamCard, PlanCard, TodoCard, type DashboardSubject } from "./dashboard-lists";
 import { failureBody } from "./feedback";
 import { DailyTotalsChart } from "./stats-charts";

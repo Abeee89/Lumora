@@ -22,7 +22,8 @@ describe("config (NFR-062)", () => {
     expect(config.statistics.emptyStateMinDays).toBe(3); // FR-087
     expect(config.statistics.performanceBudgetMs).toBeLessThanOrEqual(1000); // NFR-072
     expect(config.dashboard.planEntries).toBe(3); // FR-022
-    expect(config.dashboard.upcomingExams).toBe(3); // A-2
+    expect(config.dashboard.upcomingExams).toBe(3); // FR-022
+    expect(config.dashboard.todos).toBe(20); // FR-023
     expect(config.dashboard.weekDays).toBe(7); // FR-024
   });
 

@@ -407,6 +407,15 @@ export const profileViewSchema = z
   })
   .loose();
 
+/** PROF-03 answers the onboarding state itself, not the whole profile view. */
+export const onboardingStateSchema = z
+  .object({
+    completedAt: z.string().nullable(),
+    dismissedAt: z.string().nullable(),
+    steps: z.record(z.string(), z.string()),
+  })
+  .strict();
+
 export const signInListSchema = z.object({
   data: z.array(
     z.object({

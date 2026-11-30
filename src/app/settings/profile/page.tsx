@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getProfile } from "@/modules/profile/public";
 import { container } from "@/server/container";
 import { currentSession } from "@/server/session";
+import { ButtonLink, Panel } from "@/ui/control";
 import { ProfileForm } from "@/ui/forms/profile-form";
 
 export const metadata: Metadata = { title: "Profile · Lumora" };
@@ -31,6 +32,16 @@ export default async function ProfileSettingsPage() {
           version: profile.version,
         }}
       />
+      <Panel className="space-y-3">
+        <h2 className="text-base font-semibold text-ink">Setup guide</h2>
+        <p className="text-sm text-ink-2">
+          The guided setup helps you pick a primary goal, create a subject and run a first
+          session. Opening it again changes nothing you have already saved.
+        </p>
+        <ButtonLink href="/onboarding" variant="secondary">
+          Open setup guide
+        </ButtonLink>
+      </Panel>
     </div>
   );
 }
