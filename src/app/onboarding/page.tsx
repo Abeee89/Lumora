@@ -14,16 +14,21 @@ export const metadata: Metadata = { title: "Setup guide · Lumora" };
 /**
  * A-1 Onboarding (FR-134..FR-137). Full screen without app navigation (`Shell` drops its
  * header here). A wizard left half way resumes at the first step the profile does not
- * record, so no completed step is asked for twice (FR-134), and every step is re-runnable
- * because reopening it is the same page (FR-135).
+ * record, so no completed step is asked for twice (FR-134); `?restart=1`, the Settings entry
+ * point, asks for all four again (AC-FR-135-3).
  */
-export default async function OnboardingPage() {
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ restart?: string }>;
+}) {
   const session = await currentSession();
   if (session === null) redirect("/login?notice=expired");
 
   const database = container().database;
   const profile = await getProfile(database, session.userId);
   const subjects = await listSubjects(database, session.userId, false);
+  const { restart } = await searchParams;
 
   return (
     <OnboardingWizard
@@ -43,7 +48,7 @@ export default async function OnboardingPage() {
         minMinutes: config.goal.minMinutes,
         maxMinutes: config.goal.maxMinutes,
       }}
-      startStep={resumeStep(profile.onboarding.steps)}
+      startStep={resumeStep(profile.onboarding.steps, restart === "1")}
     />
   );
 }

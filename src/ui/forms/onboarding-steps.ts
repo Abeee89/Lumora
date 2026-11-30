@@ -60,7 +60,16 @@ export function prefersExamSuggestion(primaryGoal: string | null): boolean {
   return primaryGoal === "exam_prep";
 }
 
-export function resumeStep(completed: Readonly<Record<string, string>>): OnboardingStepId {
+/**
+ * FR-134: the wizard resumes at the first step the profile does not record, so no completed
+ * step is asked for twice. AC-FR-135-3: Settings offers the guide again, which asks for every
+ * step from the first one.
+ */
+export function resumeStep(
+  completed: Readonly<Record<string, string>>,
+  restart = false,
+): OnboardingStepId {
+  if (restart) return onboardingStepIds[0];
   for (const step of onboardingStepIds) {
     if (completed[step] === undefined) return step;
   }

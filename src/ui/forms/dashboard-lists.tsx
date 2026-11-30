@@ -11,7 +11,8 @@ import { Checkbox, TextLink } from "../control";
 import { formatLocalDate, timeInZone } from "../format";
 import { SubjectDot } from "../subject-dot";
 import { CardError, CardUnavailable, DashboardCard } from "./dashboard-card";
-import { countdownText, mergeDueTodos } from "./dashboard-format";
+import { countdownText } from "./dashboard-format";
+import { mergeDueTodos } from "./dashboard-merge";
 import { failureBody } from "./feedback";
 import { prefersExamSuggestion } from "./onboarding-steps";
 
@@ -32,7 +33,9 @@ function EmptyLine({
   return (
     <div className="space-y-2">
       <p className="text-sm text-ink-2">{children}</p>
-      <TextLink href={action.href}>{action.label}</TextLink>
+      <TextLink href={action.href} className="inline-flex min-h-11 items-center">
+        {action.label}
+      </TextLink>
     </div>
   );
 }
@@ -82,7 +85,11 @@ export function PlanCard({
     <DashboardCard
       id="dashboard-plan"
       title="Next planned sessions"
-      action={<TextLink href="/plan">Plan</TextLink>}
+      action={
+        <TextLink href="/plan" className="inline-flex min-h-11 items-center">
+          Plan
+        </TextLink>
+      }
     >
       {failure !== null ? (
         <CardError
@@ -151,6 +158,8 @@ export function TodoCard({
   const [failed, setFailed] = useState(initial === null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  /** A-2: the row disappears, so the change is also written into the polite region. */
+  const [announcement, setAnnouncement] = useState("");
   const byId = new Map(subjects.map((subject) => [subject.id, subject]));
 
   const load = async (): Promise<void> => {
@@ -186,13 +195,18 @@ export function TodoCard({
     setTodos((current) =>
       current === null ? current : current.filter((row) => row.id !== todo.id),
     );
+    setAnnouncement("Task marked done");
   };
 
   return (
     <DashboardCard
       id="dashboard-todos"
       title="Due and overdue to-dos"
-      action={<TextLink href="/todos">To-dos</TextLink>}
+      action={
+        <TextLink href="/todos" className="inline-flex min-h-11 items-center">
+          To-dos
+        </TextLink>
+      }
     >
       {failure !== null ? (
         <CardError
@@ -243,6 +257,9 @@ export function TodoCard({
         </ul>
       )}
       {busyId !== null && <p className="sr-only">Saving the to-do.</p>}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       {actionError !== null && (
         <p role="alert" className="text-sm text-error">
           {actionError}
@@ -287,7 +304,11 @@ export function ExamCard({
     <DashboardCard
       id="dashboard-exams"
       title="Upcoming exams"
-      action={<TextLink href="/exams">Exams</TextLink>}
+      action={
+        <TextLink href="/exams" className="inline-flex min-h-11 items-center">
+          Exams
+        </TextLink>
+      }
     >
       {failure !== null ? (
         <CardError

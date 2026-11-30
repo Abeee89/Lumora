@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { config } from "@/kernel/config";
 import { localDateOf } from "@/kernel/time";
-import { addDays, getDailyTotals, getTotalsBySubject } from "@/modules/analytics/public";
+import { addDays, getTotalsBySubject } from "@/modules/analytics/public";
 import { listExams } from "@/modules/exams/public";
 import { getGoalProgress } from "@/modules/goals/public";
 import { listPlanEntries } from "@/modules/plans/public";
@@ -15,7 +15,8 @@ import { getTimerState } from "@/modules/timer/public";
 import { listTopics } from "@/modules/topics/public";
 import { container } from "@/server/container";
 import { currentSession } from "@/server/session";
-import { mergeDueTodos } from "@/ui/forms/dashboard-format";
+import { weekDatesOf, weekDayRows } from "@/ui/forms/dashboard-format";
+import { mergeDueTodos } from "@/ui/forms/dashboard-merge";
 import { DashboardView } from "@/ui/forms/dashboard-view";
 import { wizardPending } from "@/ui/forms/onboarding-steps";
 
@@ -40,6 +41,7 @@ export default async function DashboardPage() {
   const context = { now, ...clock };
   const today = localDateOf(now, clock.timezone, clock.rolloverHour);
   const weekFrom = addDays(today, -(config.dashboard.weekDays - 1));
+  const weekDates = weekDatesOf(weekFrom, config.dashboard.weekDays);
   const planTo = addDays(today, config.plan.maxRangeDays - 1);
 
   const attempt = async <T,>(read: () => Promise<T>): Promise<T | null> => {
@@ -50,7 +52,7 @@ export default async function DashboardPage() {
     }
   };
 
-  const [subjects, recent, goal, timerRead, plan, todos, exams, weekDaily, weekSubjects] =
+  const [subjects, recent, goal, timerRead, plan, todos, exams, weekTotals] =
     await Promise.all([
       attempt(() => listSubjects(database, session.userId, true)),
       attempt(() => listSessions(database, session.userId, { limit: 5 })),
@@ -75,8 +77,13 @@ export default async function DashboardPage() {
         return mergeDueTodos([dueToday.data, overdue.data], config.dashboard.todos);
       }),
       attempt(() => listExams(database, session.userId, "upcoming", null, today)),
-      attempt(() => getDailyTotals(database, session.userId, { from: weekFrom, to: today })),
-      attempt(() => getTotalsBySubject(database, session.userId, { from: weekFrom, to: today })),
+      attempt(() =>
+        Promise.all(
+          weekDates.map((date) =>
+            getTotalsBySubject(database, session.userId, { from: date, to: date }),
+          ),
+        ),
+      ),
     ]);
 
   const subjectRows = subjects ?? [];
@@ -131,11 +138,16 @@ export default async function DashboardPage() {
       todos={todos}
       exams={exams === null ? null : exams.data.slice(0, config.dashboard.upcomingExams)}
       week={
-        weekDaily === null || weekSubjects === null
+        weekTotals === null
           ? null
-          : { daily: weekDaily, subjects: weekSubjects }
+          : {
+              days: weekDates.map((date, index) => ({
+                date,
+                rows: weekDayRows(weekTotals[index]?.subjects ?? []),
+              })),
+            }
       }
-      weekRange={{ from: weekFrom, to: today }}
+      weekDates={weekDates}
       limits={{
         planEntries: config.dashboard.planEntries,
         upcomingExams: config.dashboard.upcomingExams,

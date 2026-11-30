@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { apiRequest, type ApiFailure } from "../api-client";
 import { TimeZoneCombobox, browserTimeZone, timeZoneError } from "../combobox";
@@ -20,6 +20,7 @@ import {
 import { clockText } from "../format";
 import { SubjectDot } from "../subject-dot";
 import { failureBody } from "./feedback";
+import { dailyGoalError } from "./goal-fields";
 import {
   onboardingStepHeadings,
   stepAfter,
@@ -72,6 +73,27 @@ const primaryGoalOptions: readonly { value: string; label: string; hint: string 
 function hoursText(minutes: number): string {
   if (minutes % 60 === 0) return `${minutes / 60} h`;
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+/**
+ * A-1: "one dismissible hint line under each control". Dismissing hides the line but keeps
+ * its id in the DOM, so the control's `aria-describedby` never points at nothing.
+ */
+function DismissibleHint({ id, children }: { id: string; children: ReactNode }) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return <span id={id} className="sr-only" />;
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <Hint id={id}>{children}</Hint>
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        className="min-h-11 shrink-0 text-sm text-ink-2 underline hover:text-primary"
+      >
+        Dismiss hint
+      </button>
+    </div>
+  );
 }
 
 /**
@@ -230,6 +252,7 @@ export function OnboardingWizard({
       async () => {
         const result = await apiRequest<OnboardingSubject>("/api/app/subjects", {
           method: "POST",
+          headers: { "idempotency-key": crypto.randomUUID() },
           body: { name, color: colour },
         });
         if (!result.ok) return result.failure;
@@ -300,7 +323,11 @@ export function OnboardingWizard({
       "/api/app/timer/stop",
       {
         method: "POST",
-        headers: { "if-match": `"${run.version}"` },
+        headers: {
+          "if-match": `"${run.version}"`,
+          "idempotency-key": crypto.randomUUID(),
+        },
+        body: {},
       },
     );
     setPending(false);
@@ -333,6 +360,7 @@ export function OnboardingWizard({
         <p className="text-sm font-semibold text-ink-2">{position.label}</p>
         <div
           role="progressbar"
+          aria-label="Setup progress"
           aria-valuemin={1}
           aria-valuemax={position.total}
           aria-valuenow={position.number}
@@ -557,7 +585,9 @@ export function OnboardingWizard({
               <p className="text-sm text-ink-2">
                 A session is always recorded against a subject.
               </p>
-              <TextLink href="/subjects">Add subject</TextLink>
+              <TextLink href="/subjects" className="inline-flex min-h-11 items-center">
+                Add subject
+              </TextLink>
             </Panel>
           ) : (
             <div className="space-y-4">
@@ -573,9 +603,9 @@ export function OnboardingWizard({
                   }))}
                   disabled={run !== null}
                 />
-                <Hint id="guided-subject-hint">
+                <DismissibleHint id="guided-subject-hint">
                   This stops counting when you stop it. Nothing starts until you press Start.
-                </Hint>
+                </DismissibleHint>
               </div>
 
               <Panel className="space-y-3">
@@ -609,9 +639,9 @@ export function OnboardingWizard({
                     </Button>
                   )}
                 </div>
-                <Hint id="guided-controls-hint">
+                <DismissibleHint id="guided-controls-hint">
                   A session shorter than 1 minute is not saved. You can start another one here.
-                </Hint>
+                </DismissibleHint>
               </Panel>
 
               {outcome !== null && (

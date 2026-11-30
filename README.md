@@ -6,6 +6,8 @@ The product, architecture, database, UI and API contracts live in [`docs/`](docs
 
 ## Build state
 
+M13 (dashboard and onboarding) composes what the earlier milestones write and adds no table and no module: `/dashboard` is the home page, built from PROF-01, GOAL-05, TIM-01, PLAN-01, TODO-01, EXAM-02 and STAT-04, and `/onboarding` is a four-step wizard over PROF-03. The dashboard holds six cards: the timer with the server's elapsed time and a three-second poll that adopts a run started elsewhere (FR-021), today's goal as an arc with its numeric label and a goal-met state that is never colour alone (FR-020), the next three plan entries (FR-022), the due and overdue to-dos ordered High, Medium, Low with an Overdue text label (FR-023), the seven-day minutes by subject as seven stacked columns beside the table that carries the same numbers (FR-024, NFR-043), and the countdown of the next exams. Every card has its own loading, error and empty state, a failed refresh keeps the last data rather than blanking, and the goal, timer and to-do changes are announced through polite live regions (A-2). The wizard asks for the primary goal, the first subject, the daily goal with the time zone and a guided first session of at least one minute, each step skippable, each hint line dismissible, and `Leave setup` dismissing the guide so the defaults apply (FR-134 to FR-137); an unfinished and undismissed wizard is what the dashboard redirects to, and the Setup guide panel on `/settings/profile` reopens it at step 1 through `/onboarding?restart=1` (AC-FR-135-3). `/onboarding` is a bare route without the app chrome, the four landings point at `/dashboard`, and the timed end-to-end run of AC-E2E-01 measured 69.5 seconds of user time including a 66-second session, against the 3-minute bound.
+
 M12 (statistics) is built on the sessions of M06, the plans of M05 and the goals of M08 and adds no table of its own: `/statistics` shows the daily, weekly and monthly totals, the time by subject, the goal-hit rate and planned versus actual over a range of up to 24 months, with the days of the range zero-filled, the timer minutes split from the manual ones (FR-088), every chart paired with the numbers that carry it (NFR-043) and every table stacked into label and value pairs below 768 px. The six reads are STAT-01 to STAT-06 and they sum the frozen day allocations of M06 rather than recomputing a local date, so a profile timezone change never moves history (FR-089). Rollup tables stay deferred (ADR-005) because the measured p95 on a 10,000-session account is 33 to 45 ms against the one-second budget.
 
 M11 (notes) is built on the subjects and topics of M03 and needs nothing newer: `/notes` lists the
@@ -31,11 +33,11 @@ of M03, the accounts, sign-in, profile and appearance work of M02, and the shell
 the boundary checker, the outbox relay and the three scheduled jobs of M01. Readiness scoring is
 Phase 2 and is not in this build. Google sign-in needs an OAuth client (U-5) and the reset email
 needs a provider (U-A2); no staging host exists (U-A1).
-The navigation carries the shipped pages only: Calendar, Exams, Subjects, Sessions, Timer, To-dos,
-Notes, Statistics and Settings ([NAVIGATION-STRUCTURE](docs/05-ui-ux/NAVIGATION-STRUCTURE.md) rule 2,
-OD-M36).
-Evidence and the open rows are in [M12-EVIDENCE](docs/08-build/M12-EVIDENCE.md) and
-[M12-COMPLETION-REPORT](docs/08-build/M12-COMPLETION-REPORT.md).
+The navigation carries the shipped pages only: Dashboard, Timer, Calendar, Exams, Subjects, Sessions,
+To-dos, Notes, Statistics and Settings
+([NAVIGATION-STRUCTURE](docs/05-ui-ux/NAVIGATION-STRUCTURE.md) rule 2, OD-M36).
+Evidence and the open rows are in [M13-EVIDENCE](docs/08-build/M13-EVIDENCE.md) and
+[M13-COMPLETION-REPORT](docs/08-build/M13-COMPLETION-REPORT.md).
 
 ## Commands
 

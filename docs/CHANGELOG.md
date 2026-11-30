@@ -1,6 +1,28 @@
 # Changelog
 
-Documentation changes and build evidence. M01 application code is tracked from 2026-11-19, M02 from 2026-11-20, M03 and M04 from 2026-11-21, M05 from 2026-11-22, M06 from 2026-11-23, M07 and M08 from 2026-11-25, M09 and M10 from 2026-11-27, M11 from 2026-11-28, and M12 from 2026-11-29.
+Documentation changes and build evidence. M01 application code is tracked from 2026-11-19, M02 from 2026-11-20, M03 and M04 from 2026-11-21, M05 from 2026-11-22, M06 from 2026-11-23, M07 and M08 from 2026-11-25, M09 and M10 from 2026-11-27, M11 from 2026-11-28, M12 from 2026-11-29 and M13 from 2026-11-30.
+
+## 2026-11-30, M13 dashboard and onboarding
+
+### Added
+- [08-build/M13-EVIDENCE.md](08-build/M13-EVIDENCE.md): environment and versions, one section per checkpoint with the command and raw output, per-row checklist status, the unit and integration cases by area, the coverage measurement, the browser measurements at four widths with the six-card reading at each, the timed AC-E2E-01 run and the Definition of Done check.
+- [08-build/M13-COMPLETION-REPORT.md](08-build/M13-COMPLETION-REPORT.md): functionality, files, database changes (none), tests executed, technical findings, known limitations, remaining tasks, documents updated, Definition of Done level and recommended next milestone.
+- [OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G: the 2026-11-30 M13 execution row, limited to M13 records and stating that M13 stays open.
+- Application: `src/app/dashboard/page.tsx` with `src/ui/forms/dashboard-card.tsx`, `dashboard-lists.tsx`, `dashboard-view.tsx`, `dashboard-format.ts` and `dashboard-merge.ts`, composing PROF-01, GOAL-05, TIM-01, PLAN-01, TODO-01, EXAM-02 and STAT-04 into six cards; `src/app/onboarding/page.tsx` with `src/ui/forms/onboarding-steps.ts` and `onboarding-wizard.tsx`, the four-step wizard over PROF-03 including the guided first session and the dismissible hint lines; `src/ui/format.ts` `clockText`; the `dashboard` block in `src/kernel/config.ts`.
+- Tests: `tests/unit/dashboard.test.ts` (13 cases), `tests/unit/onboarding.test.ts` (7 cases) and `tests/integration/dashboard.test.ts` with the onboarding cases, the setup-guide restart case and the skip cases, taking the unit tier to 28 files and 217 tests and the integration tier to 17 files and 219 tests.
+- Coverage: `npm run test:coverage` exits 0 with 45 files and 436 tests and every module floor passing, and the overall figures are 45.38 statements, 35.59 branches, 42.67 functions and 46.15 lines against M12's 47.99 / 37.45 / 46.12 / 48.90. The records carry the drop rather than the floors alone: about 2,000 statements of client and page code enter the report at 0% because the tree has no DOM test runner, so the "not lower than before" clause of the DoD row fails and the row stays unchecked.
+
+### Changed
+- `src/ui/nav.ts` and `src/ui/shell.tsx`: Dashboard is a nav entry and `/onboarding` is a bare route that renders without the app chrome; the four landings and the unauthenticated redirect point at `/dashboard`.
+- `src/app/settings/profile/page.tsx`: the Setup guide panel with its 44 px `Open setup guide` link to `/onboarding?restart=1` (AC-FR-135-3), which restarts at step 1 instead of resuming.
+- `src/ui/forms/dashboard-view.tsx`, `dashboard-lists.tsx` and `onboarding-wizard.tsx`: polite live regions for the goal edit, the timer start and stop and the to-do tick (A-2), the progress bar's accessible name, and the 44 px minimum height on every link the milestone adds (NFR-087).
+- `src/ui/forms/onboarding-wizard.tsx`: the subject step sends an `idempotency-key`, so creating the first subject no longer reports "That step was not saved".
+- `src/ui/forms/dashboard-merge.ts`: the due-to-do merge and the FR-095 order key live in a client-safe file, pinned to the Tasks module key by a unit test, so no client bundle imports the Tasks barrel.
+- `src/ui/forms/dashboard-view.tsx`: the week card draws seven stacked columns of per-subject minutes with a numeric table beside them (NFR-043) instead of the daily-totals chart.
+- `tests/integration/plans.test.ts`: the entry-window case no longer depends on the UTC hour.
+- [07-roadmap/MILESTONES.md](07-roadmap/MILESTONES.md): three M13 rows checked, the Definition of Done row left unchecked, and an "As built" note recording what shipped.
+- [IMPLEMENTATION-READINESS.md](IMPLEMENTATION-READINESS.md) sections 6 and 7: the M13 execution paragraph and the authorization sentence naming M14 as the next step.
+- [README.md](../README.md), [docs/README.md](README.md), [DOCUMENTATION-INDEX.md](DOCUMENTATION-INDEX.md): build state, the M13 execution row and the inventory at 109 documents (29 build records).
 
 ## 2026-11-29, M12 statistics
 

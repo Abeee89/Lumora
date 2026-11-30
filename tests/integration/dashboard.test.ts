@@ -402,6 +402,7 @@ describe("dashboard and onboarding", () => {
 
     expect(today.map((row) => row.title).sort()).toEqual(["Notes", "Past paper"]);
     expect(late.map((row) => row.title)).toEqual(["Flashcards"]);
+    expect(late[0]?.id).toBe(overdue.id);
     expect(late[0]?.overdue).toBe(true);
     expect(late[0]?.subjectId).toBe(subjectId);
     expect(today[0]?.overdue).toBe(false);

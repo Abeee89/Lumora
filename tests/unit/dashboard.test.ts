@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import type { GoalProgress } from "@/modules/goals/public";
-import type { Todo } from "@/modules/tasks/public";
+import { sortKey, type Todo } from "@/modules/tasks/public";
 import type { TimerState } from "@/modules/timer/public";
-import { countdownText, goalArcLabel, mergeDueTodos, timerSeconds } from "@/ui/forms/dashboard-format";
+import {
+  countdownText,
+  dayLabel,
+  goalArcLabel,
+  timerSeconds,
+  weekDatesOf,
+  weekDayRows,
+  weekSubjectTotals,
+  type WeekDay,
+} from "@/ui/forms/dashboard-format";
+import { mergeDueTodos, todoOrderKey } from "@/ui/forms/dashboard-merge";
 
 /**
  * MILESTONES M13 acceptance for the A-2 composition: FR-020 (the goal figure and its
@@ -85,6 +95,18 @@ describe("mergeDueTodos (FR-023)", () => {
     expect(merged[0]?.overdue).toBe(true);
   });
 
+  it("mirrors the module's FR-095 key instead of re-inventing the order", () => {
+    const samples: Todo[] = [
+      todo({ id: "a", priority: "high", dueDate: "2026-11-20", overdue: true }),
+      todo({ id: "b", priority: "medium", dueDate: null }),
+      todo({ id: "c", priority: "low", dueDate: "2026-11-30" }),
+      todo({ id: "d", priority: "high", dueDate: null }),
+    ];
+    for (const sample of samples) {
+      expect(todoOrderKey(sample)).toBe(sortKey(sample));
+    }
+  });
+
   it("keeps a to-do that both queries returned once", () => {
     const shared = todo({ id: "shared", priority: "high", overdue: true });
     const merged = mergeDueTodos([[shared], [shared, todo({ id: "other" })]], 20);
@@ -158,5 +180,58 @@ describe("countdownText (A-2 exam strip)", () => {
     expect(countdownText({ daysRemaining: 0, isToday: true })).toBe("Today");
     expect(countdownText({ daysRemaining: 1, isToday: false })).toBe("1 day");
     expect(countdownText({ daysRemaining: 12, isToday: false })).toBe("12 days");
+  });
+});
+
+describe("weekDatesOf (A-2 window)", () => {
+  it("walks local dates oldest first across a month boundary", () => {
+    expect(weekDatesOf("2026-11-24", 3)).toEqual(["2026-11-24", "2026-11-25", "2026-11-26"]);
+    expect(weekDatesOf("2026-11-29", 3)).toEqual(["2026-11-29", "2026-11-30", "2026-12-01"]);
+    expect(weekDatesOf("2026-11-30", 7)).toHaveLength(7);
+  });
+});
+
+describe("weekDayRows (STAT-04 per day)", () => {
+  it("drops a subject with no minutes and keeps the fields the chart draws", () => {
+    const quiet = { subjectId: "b", name: "Biology", archived: false, minutes: 0, percent: 0 };
+    const row = { subjectId: "a", name: "Algebra", archived: true, minutes: 30, percent: 100 };
+    expect(weekDayRows([quiet, row])).toEqual([
+      { subjectId: "a", name: "Algebra", archived: true, minutes: 30 },
+    ]);
+  });
+});
+
+describe("weekSubjectTotals (AC-FR-024-1, AC-FR-024-2)", () => {
+  it("sums each subject over the seven days, largest first, and keeps the archived label", () => {
+    const days: WeekDay[] = [
+      {
+        date: "2026-11-28",
+        rows: [
+          { subjectId: "a", name: "Algebra", archived: false, minutes: 20 },
+          { subjectId: "b", name: "Biology", archived: false, minutes: 10 },
+        ],
+      },
+      {
+        date: "2026-11-29",
+        rows: [
+          { subjectId: "a", name: "Algebra", archived: false, minutes: 5 },
+          { subjectId: "c", name: "Old course", archived: true, minutes: 25 },
+        ],
+      },
+    ];
+    expect(weekSubjectTotals(days)).toEqual([
+      { subjectId: "a", name: "Algebra", archived: false, minutes: 25 },
+      { subjectId: "c", name: "Old course", archived: true, minutes: 25 },
+      { subjectId: "b", name: "Biology", archived: false, minutes: 10 },
+    ]);
+    expect(weekSubjectTotals([])).toEqual([]);
+  });
+});
+
+describe("dayLabel (A-2 chart)", () => {
+  it("prints the weekday and the day of the month, no leading zero", () => {
+    expect(dayLabel("2026-01-04")).toBe("Sun 4");
+    expect(dayLabel("2026-12-25")).toBe("Fri 25");
+    expect(dayLabel("2026-11-30")).toBe("Mon 30");
   });
 });

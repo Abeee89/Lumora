@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { StatsBySubject, StatsDaily } from "@/modules/analytics/public";
+import type { StatsBySubject } from "@/modules/analytics/public";
 import type { ExamListItem } from "@/modules/exams/public";
 import type { GoalProgress } from "@/modules/goals/public";
 import type { PlanEntry } from "@/modules/plans/public";
@@ -12,12 +12,20 @@ import type { TimerState } from "@/modules/timer/public";
 import { apiRequest, type ApiFailure } from "../api-client";
 import { Button, ButtonLink, Hint, Label, SelectInput, TextLink, formId } from "../control";
 import { clockText, timeInZone } from "../format";
+import { subjectDotClass } from "../subject-dot";
 import { DailyGoalDialog } from "./daily-goal-dialog";
 import { CardError, CardUnavailable, DashboardCard } from "./dashboard-card";
-import { goalArcLabel, timerSeconds } from "./dashboard-format";
+import {
+  dayLabel,
+  goalArcLabel,
+  timerSeconds,
+  weekDayRows,
+  weekSubjectTotals,
+  type WeekDay,
+  type WeekSubjectDay,
+} from "./dashboard-format";
 import { ExamCard, PlanCard, TodoCard, type DashboardSubject } from "./dashboard-lists";
 import { failureBody } from "./feedback";
-import { DailyTotalsChart } from "./stats-charts";
 import { subjectName } from "./stats-format";
 
 export interface DashboardLimits {
@@ -48,7 +56,7 @@ export function DashboardView({
   todos,
   exams,
   week,
-  weekRange,
+  weekDates,
   limits,
   goalMin,
   goalMax,
@@ -66,8 +74,8 @@ export function DashboardView({
   topicNames: Readonly<Record<string, string>>;
   todos: readonly Todo[] | null;
   exams: readonly ExamListItem[] | null;
-  week: { daily: StatsDaily; subjects: StatsBySubject } | null;
-  weekRange: { from: string; to: string };
+  week: { days: readonly WeekDay[] } | null;
+  weekDates: readonly string[];
   limits: DashboardLimits;
   goalMin: number;
   goalMax: number;
@@ -118,7 +126,12 @@ export function DashboardView({
           />
         </div>
         <div className="order-6 md:order-6 md:col-span-2 lg:order-6 lg:col-span-12">
-          <WeekCard initial={week} range={weekRange} weekDays={limits.weekDays} />
+          <WeekCard
+            initial={week}
+            dates={weekDates}
+            weekDays={limits.weekDays}
+            subjects={subjects}
+          />
         </div>
       </div>
     </div>
@@ -140,6 +153,9 @@ function GoalCard({
   const [failed, setFailed] = useState(initial === null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
+  /** A-3 "Goal edit": the change is announced, not only drawn. */
+  const [announcement, setAnnouncement] = useState("");
+
   const load = async (): Promise<void> => {
     setFailure(null);
     const result = await apiRequest<GoalProgress>("/api/app/goals/progress", { method: "GET" });
@@ -158,6 +174,7 @@ function GoalCard({
     });
     if (!result.ok) return result.failure;
     setDialogOpen(false);
+    setAnnouncement(`Daily goal set to ${targetMinutes} minutes`);
     await load();
     return null;
   };
@@ -203,12 +220,17 @@ function GoalCard({
             )}
             {goal.minutes === 0 && (
               <p>
-                <TextLink href="/timer">Start session</TextLink>
+                <TextLink href="/timer" className="inline-flex min-h-11 items-center">
+                  Start session
+                </TextLink>
               </p>
             )}
           </div>
         </div>
       )}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       {dialogOpen && goal !== null && (
         <DailyGoalDialog
           current={goal.targetMinutes}
@@ -283,6 +305,9 @@ function TimerCard({
     return last?.id ?? choosable[0]?.id ?? "";
   });
   const [mode, setMode] = useState<"pomodoro" | "stopwatch">("pomodoro");
+  /** A-2: a run that starts or ends elsewhere is announced once, not on every poll. */
+  const [announcement, setAnnouncement] = useState("");
+  const announcedRunId = useRef<string | null>(initial?.timer?.id ?? null);
 
   const load = useCallback(async (): Promise<void> => {
     const result = await apiRequest<{ timer: TimerState | null; serverTime: string }>(
@@ -305,6 +330,18 @@ function TimerCard({
     }, pollSeconds * 1000);
     return () => window.clearInterval(id);
   }, [load, pollSeconds]);
+
+  useEffect(() => {
+    const runId = timer?.id ?? null;
+    if (runId === announcedRunId.current) return;
+    announcedRunId.current = runId;
+    if (timer === null) {
+      setAnnouncement("Session stopped");
+      return;
+    }
+    const name = subjects.find((subject) => subject.id === timer.subjectId)?.name;
+    setAnnouncement(name === undefined ? "Session running" : `Session running: ${name}`);
+  }, [subjects, timer]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -370,7 +407,11 @@ function TimerCard({
     <DashboardCard
       id="dashboard-timer"
       title="Timer"
-      action={<TextLink href="/timer">Open timer</TextLink>}
+      action={
+        <TextLink href="/timer" className="inline-flex min-h-11 items-center">
+          Open timer
+        </TextLink>
+      }
     >
       {failure !== null && timer === null ? (
         <CardError
@@ -384,7 +425,9 @@ function TimerCard({
         choosable.length === 0 ? (
           <div className="space-y-2">
             <p className="text-sm text-ink-2">Add a subject to start tracking.</p>
-            <TextLink href="/subjects">Add subject</TextLink>
+            <TextLink href="/subjects" className="inline-flex min-h-11 items-center">
+              Add subject
+            </TextLink>
           </div>
         ) : (
           <div className="space-y-3">
@@ -464,6 +507,9 @@ function TimerCard({
           </div>
         </div>
       )}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       {actionError !== null && (
         <p role="alert" className="text-sm text-error">
           {actionError}
@@ -473,15 +519,17 @@ function TimerCard({
   );
 }
 
-/** FR-024: per-subject minutes over the last seven local days, numbers beside the chart. */
+/** FR-024: per-subject minutes over the last seven local days, stacked bars with their table. */
 function WeekCard({
   initial,
-  range,
+  dates,
   weekDays,
+  subjects,
 }: {
-  initial: { daily: StatsDaily; subjects: StatsBySubject } | null;
-  range: { from: string; to: string };
+  initial: { days: readonly WeekDay[] } | null;
+  dates: readonly string[];
   weekDays: number;
+  subjects: readonly DashboardSubject[];
 }) {
   const [data, setData] = useState(initial);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
@@ -489,31 +537,43 @@ function WeekCard({
 
   const load = async (): Promise<void> => {
     setFailure(null);
-    const [daily, subjects] = await Promise.all([
-      apiRequest<StatsDaily>(`/api/app/stats/daily?from=${range.from}&to=${range.to}`, {
-        method: "GET",
-      }),
-      apiRequest<StatsBySubject>(`/api/app/stats/by-subject?from=${range.from}&to=${range.to}`, {
-        method: "GET",
-      }),
-    ]);
-    if (!daily.ok) {
-      setFailure(daily.failure);
-      return;
-    }
-    if (!subjects.ok) {
-      setFailure(subjects.failure);
+    const reads = await Promise.all(
+      dates.map((date) =>
+        apiRequest<StatsBySubject>(`/api/app/stats/by-subject?from=${date}&to=${date}`, {
+          method: "GET",
+        }),
+      ),
+    );
+    const bad = reads.find((read) => !read.ok);
+    if (bad !== undefined && !bad.ok) {
+      setFailure(bad.failure);
       return;
     }
     setFailed(false);
-    setData({ daily: daily.data, subjects: subjects.data });
+    setData({
+      days: dates.map((date, index) => {
+        const read = reads[index];
+        return {
+          date,
+          rows: read !== undefined && read.ok ? weekDayRows(read.data.subjects) : [],
+        };
+      }),
+    });
   };
+
+  const totals = data === null ? [] : weekSubjectTotals(data.days);
+  const totalMinutes = totals.reduce((sum, subject) => sum + subject.minutes, 0);
+  const colours = new Map(subjects.map((subject) => [subject.id, subject.colour]));
 
   return (
     <DashboardCard
       id="dashboard-week"
       title={`Last ${weekDays} days by subject`}
-      action={<TextLink href="/statistics">Statistics</TextLink>}
+      action={
+        <TextLink href="/statistics" className="inline-flex min-h-11 items-center">
+          Statistics
+        </TextLink>
+      }
     >
       {failure !== null ? (
         <CardError
@@ -526,42 +586,180 @@ function WeekCard({
           title="The last seven days could not load"
           onRetry={() => void load()}
         />
-      ) : data.daily.totalMinutes === 0 ? (
+      ) : totalMinutes === 0 ? (
         <div className="space-y-2">
-          <p className="text-sm text-ink-2">No study in the last 7 days.</p>
-          <TextLink href="/timer">Start a session</TextLink>
+          <p className="text-sm text-ink-2">
+            {subjects.length > 0 ? "No study in the last 7 days." : "Add your first subject."}
+          </p>
+          <TextLink
+            href={subjects.length > 0 ? "/timer" : "/subjects"}
+            className="inline-flex min-h-11 items-center"
+          >
+            {subjects.length > 0 ? "Start a session" : "Add subject"}
+          </TextLink>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <DailyTotalsChart days={data.daily.days} totalMinutes={data.daily.totalMinutes} />
-          <div className="space-y-3">
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <WeekChart
+              days={data.days}
+              totals={totals}
+              totalMinutes={totalMinutes}
+              colours={colours}
+            />
             <ul className="space-y-3">
-              {data.subjects.subjects.map((row) => (
-                <li key={row.subjectId} className="space-y-1">
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="text-ink">{subjectName(row.name, row.archived)}</span>
-                    <span className="text-ink-2">
-                      {row.minutes} min · {row.percent} percent
-                    </span>
-                  </div>
-                  <div aria-hidden="true" className="h-2 rounded-full bg-sunken">
-                    <span
-                      className="block h-full rounded-full bg-primary"
-                      style={{ width: `${row.percent}%` }}
-                    />
-                  </div>
+              {totals.map((subject) => (
+                <li key={subject.subjectId} className="flex items-baseline gap-2 text-sm">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block size-3 shrink-0 rounded-full ${subjectDotClass(
+                      colours.get(subject.subjectId) ?? "",
+                    )}`}
+                  />
+                  <span className="flex-1 text-ink">{subjectName(subject.name, subject.archived)}</span>
+                  <span className="tabular-nums text-ink-2">{subject.minutes} min</span>
                 </li>
               ))}
             </ul>
-            {data.subjects.totalMinutes > 0 && (
-              <p className="text-sm text-ink-2">
-                {data.subjects.totalMinutes} min across{" "}
-                {data.subjects.subjects.length === 1 ? "1 subject" : `${data.subjects.subjects.length} subjects`}.
-              </p>
-            )}
           </div>
+          <WeekTable days={data.days} totals={totals} />
         </div>
       )}
     </DashboardCard>
+  );
+}
+
+/** A-2: seven stacked columns by subject, every segment titled with its day, subject and minutes. */
+function WeekChart({
+  days,
+  totals,
+  totalMinutes,
+  colours,
+}: {
+  days: readonly WeekDay[];
+  totals: readonly WeekSubjectDay[];
+  totalMinutes: number;
+  colours: ReadonlyMap<string, string>;
+}) {
+  const max = Math.max(
+    1,
+    ...days.map((day) => day.rows.reduce((sum, row) => sum + row.minutes, 0)),
+  );
+  return (
+    <figure className="space-y-2">
+      <div className="flex h-40 items-end gap-1.5">
+        {days.map((day) => {
+          const minutesOf = new Map(day.rows.map((row) => [row.subjectId, row.minutes]));
+          return (
+            <div
+              key={day.date}
+              className="flex h-full flex-1 flex-col justify-end overflow-hidden rounded-t bg-sunken"
+            >
+              {totals.map((subject) => {
+                const minutes = minutesOf.get(subject.subjectId) ?? 0;
+                if (minutes === 0) return null;
+                return (
+                  <span
+                    key={subject.subjectId}
+                    title={`${dayLabel(day.date)} ${subjectName(subject.name, subject.archived)}: ${minutes} min`}
+                    className={`block w-full ${subjectDotClass(colours.get(subject.subjectId) ?? "")}`}
+                    style={{ height: `${(minutes / max) * 100}%` }}
+                  />
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex gap-1.5 text-xs text-ink-2">
+        {days.map((day) => (
+          <span key={day.date} className="flex-1 text-center">
+            {dayLabel(day.date)}
+          </span>
+        ))}
+      </div>
+      <figcaption className="text-sm text-ink-2">
+        {totalMinutes} min across {days.length} days.
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * A-2 pairs the chart with its numeric table (NFR-043). Below 768 the same numbers read as one
+ * block per day, so no cell is dropped on a phone.
+ */
+function WeekTable({
+  days,
+  totals,
+}: {
+  days: readonly WeekDay[];
+  totals: readonly WeekSubjectDay[];
+}) {
+  return (
+    <>
+      <div
+        className="hidden overflow-x-auto rounded-card border border-line md:block"
+        tabIndex={0}
+        role="region"
+        aria-label="Minutes by subject and day"
+      >
+        <table className="w-full text-sm">
+          <caption className="sr-only">Minutes by subject for the last seven local days</caption>
+          <thead>
+            <tr className="border-b border-line text-left text-ink-2">
+              <th scope="col" className="px-3 py-2 font-medium">
+                Subject
+              </th>
+              {days.map((day) => (
+                <th key={day.date} scope="col" className="px-2 py-2 text-right font-medium">
+                  {dayLabel(day.date)}
+                </th>
+              ))}
+              <th scope="col" className="px-3 py-2 text-right font-medium">
+                Total
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {totals.map((subject) => (
+              <tr key={subject.subjectId} className="border-b border-line last:border-0">
+                <th scope="row" className="px-3 py-2 text-left font-normal text-ink">
+                  {subjectName(subject.name, subject.archived)}
+                </th>
+                {days.map((day) => (
+                  <td key={day.date} className="px-2 py-2 text-right tabular-nums text-ink-2">
+                    {day.rows.find((row) => row.subjectId === subject.subjectId)?.minutes ?? 0}
+                  </td>
+                ))}
+                <td className="px-3 py-2 text-right font-semibold tabular-nums text-ink">
+                  {subject.minutes}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="space-y-3 md:hidden">
+        {days.map((day) => (
+          <li key={day.date}>
+            <p className="text-sm font-medium text-ink">
+              {dayLabel(day.date)}: {day.rows.reduce((sum, row) => sum + row.minutes, 0)} min
+            </p>
+            <ul className="mt-1 space-y-0.5 text-sm text-ink-2">
+              {day.rows.length === 0 ? (
+                <li>No study</li>
+              ) : (
+                day.rows.map((row) => (
+                  <li key={row.subjectId}>
+                    {subjectName(row.name, row.archived)}: {row.minutes} min
+                  </li>
+                ))
+              )}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

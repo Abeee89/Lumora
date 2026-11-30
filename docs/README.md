@@ -2,7 +2,7 @@
 
 Lumora is a web application where learners plan study time, study with a timer, record sessions and compare actual effort with the plan. The planning prompts call it "Study Tracker"; the documents use Lumora.
 
-> Status: M12 (statistics) was executed on 2026-11-29 under the M12 build instruction ([OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G); evidence, the completion record, the findings and the unchecked row are in [08-build/M12-EVIDENCE.md](08-build/M12-EVIDENCE.md) and [08-build/M12-COMPLETION-REPORT.md](08-build/M12-COMPLETION-REPORT.md). M12 is not closed: its Definition of Done row stays unchecked because the by-layer coverage floors are neither enforced nor met beyond the analytics module floor M12 added, axe cannot run and the build carries no milestone tag. M11 (notes) was executed on 2026-11-28 and 2026-11-29 under the M11 build instruction, and the delivery record is in the same section.
+> Status: M13 (dashboard and onboarding) was executed on 2026-11-30 under the M13 build instruction ([OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G); evidence, the completion record, the findings and the unchecked row are in [08-build/M13-EVIDENCE.md](08-build/M13-EVIDENCE.md) and [08-build/M13-COMPLETION-REPORT.md](08-build/M13-COMPLETION-REPORT.md). M13 is not closed: its Definition of Done row stays unchecked because the by-layer coverage floors are neither enforced nor met beyond the module floors earlier milestones added, the milestone's own overall coverage figures are below M12's because its client code has no DOM test runner, axe cannot run and the build carries no milestone tag. M12 (statistics) was executed on 2026-11-29 under the M12 build instruction, and the delivery record is in the same section.
 
 ## Reading order
 
@@ -13,13 +13,13 @@ Lumora is a web application where learners plan study time, study with a timer, 
 5. [06-api-integrations/API-ENDPOINTS.md](06-api-integrations/API-ENDPOINTS.md) and [05-ui-ux/PAGE-SPECIFICATIONS.md](05-ui-ux/PAGE-SPECIFICATIONS.md): contracts and screens.
 6. [07-roadmap/MILESTONES.md](07-roadmap/MILESTONES.md): build order.
 7. Phase 8: [FINAL-ARCHITECTURE-REVIEW.md](FINAL-ARCHITECTURE-REVIEW.md), [OPEN-DECISIONS.md](OPEN-DECISIONS.md), [TRACEABILITY-MATRIX.md](TRACEABILITY-MATRIX.md).
-8. Build records: [08-build/M12-COMPLETION-REPORT.md](08-build/M12-COMPLETION-REPORT.md) with [08-build/M12-EVIDENCE.md](08-build/M12-EVIDENCE.md) for the current milestone, then the M11 to M06 records in descending order, each with its evidence file. The full list is in [DOCUMENTATION-INDEX.md](DOCUMENTATION-INDEX.md).
+8. Build records: [08-build/M13-COMPLETION-REPORT.md](08-build/M13-COMPLETION-REPORT.md) with [08-build/M13-EVIDENCE.md](08-build/M13-EVIDENCE.md) for the current milestone, then the M12 to M06 records in descending order, each with its evidence file. The full list is in [DOCUMENTATION-INDEX.md](DOCUMENTATION-INDEX.md).
 
 Full list: [DOCUMENTATION-INDEX.md](DOCUMENTATION-INDEX.md). Change history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Key numbers
 
-107 Markdown documents: 73 baseline planning documents, 7 Phase 8 governance documents and 27 build records. The baseline defines 164 functional requirements (98 MVP), 62 non-functional requirements, 32 business rules, 28 edge cases, 595 functional acceptance criteria, 19 modules, 41 tables, 125 internal and 39 public API operations, 16 MVP milestones, 7 Phase 2 milestones and 3 Phase 3 milestones.
+109 Markdown documents: 73 baseline planning documents, 7 Phase 8 governance documents and 29 build records. The baseline defines 164 functional requirements (98 MVP), 62 non-functional requirements, 32 business rules, 28 edge cases, 595 functional acceptance criteria, 19 modules, 41 tables, 125 internal and 39 public API operations, 16 MVP milestones, 7 Phase 2 milestones and 3 Phase 3 milestones.
 
 ## Conventions
 

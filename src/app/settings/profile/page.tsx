@@ -35,10 +35,10 @@ export default async function ProfileSettingsPage() {
       <Panel className="space-y-3">
         <h2 className="text-base font-semibold text-ink">Setup guide</h2>
         <p className="text-sm text-ink-2">
-          The guided setup helps you pick a primary goal, create a subject and run a first
-          session. Opening it again changes nothing you have already saved.
+          The guided setup picks a primary goal, creates a subject and runs a first session.
+          Opening it again asks for the four steps and changes nothing already saved.
         </p>
-        <ButtonLink href="/onboarding" variant="secondary">
+        <ButtonLink href="/onboarding?restart=1" variant="secondary">
           Open setup guide
         </ButtonLink>
       </Panel>

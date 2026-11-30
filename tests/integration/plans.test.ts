@@ -595,8 +595,9 @@ describe("plan endpoints", () => {
           missedAt: missed.missedAt,
         });
 
+        // The backdate runs from now() - 3 h, which lands on yesterday in UTC before 03:00.
         const filtered = await call(
-          `/api/app/plan-entries?from=${dayAfter(0)}&to=${dayAfter(2)}&status=missed`,
+          `/api/app/plan-entries?from=${dayAfter(-1)}&to=${dayAfter(2)}&status=missed`,
           { cookie: user.cookie },
         );
         expect(

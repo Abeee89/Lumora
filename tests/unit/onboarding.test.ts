@@ -71,6 +71,18 @@ describe("onboarding step model (A-1)", () => {
     ).toBe("first_session");
   });
 
+  it("asks for every step again when Settings restarts the guide (AC-FR-135-3)", () => {
+    const all = {
+      primary_goal: "2026-11-30T10:00:00.000Z",
+      first_subject: "2026-11-30T10:01:00.000Z",
+      daily_goal_timezone: "2026-11-30T10:02:00.000Z",
+      first_session: "2026-11-30T10:03:00.000Z",
+    };
+    expect(resumeStep(all, true)).toBe("primary_goal");
+    expect(resumeStep({ first_subject: all.first_subject }, true)).toBe("primary_goal");
+    expect(resumeStep({}, false)).toBe("primary_goal");
+  });
+
   it("tailors the exam suggestion to the exam goal only (FR-137)", () => {
     expect(prefersExamSuggestion("exam_prep")).toBe(true);
     expect(prefersExamSuggestion("coursework")).toBe(false);

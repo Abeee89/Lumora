@@ -447,10 +447,11 @@ M00 close-out is complete for evidence and teardown, but M00 is not a full pass 
 - **Tests:** AC-E2E-01 end to end within 3 minutes of user time; onboarding skip and reopen; dashboard states.
 - **Acceptance criteria:** AC-FR-020-* to AC-FR-024-*, AC-FR-134-* to AC-FR-137-*; AC-E2E-01.
 - **Completion checklist:**
-  - [ ] AC-E2E-01 passes
-  - [ ] Dashboard shows goal, timer, next three plan entries, due to-dos, seven-day minutes
-  - [ ] No Phase 2 widget (streak, XP) present
+  - [x] AC-E2E-01 passes
+  - [x] Dashboard shows goal, timer, next three plan entries, due to-dos, seven-day minutes
+  - [x] No Phase 2 widget (streak, XP) present
   - [ ] DEFINITION-OF-DONE.md checked
+- **As built (2026-11-30):** evidence, per-row proof and the open row are in [08-build/M13-EVIDENCE.md](../08-build/M13-EVIDENCE.md); the record is [08-build/M13-COMPLETION-REPORT.md](../08-build/M13-COMPLETION-REPORT.md). Shipped without a migration and without a module: the dashboard is adapter-layer composition over PROF-01, GOAL-05, TIM-01, PLAN-01, TODO-01, EXAM-02 and STAT-04, with the pure helpers in `src/ui/forms/dashboard-format.ts`, `dashboard-card.tsx`, `dashboard-lists.tsx`, `dashboard-view.tsx` and `dashboard-merge.ts` behind `src/app/dashboard/page.tsx`; the wizard is the four steps of `src/ui/forms/onboarding-steps.ts` rendered by `onboarding-wizard.tsx` behind `src/app/onboarding/page.tsx`, writing PROF-03; `src/ui/nav.ts` gains Dashboard and `/onboarding` is a bare route in `src/ui/shell.tsx`; the four landings redirect to `/dashboard`; the Setup guide panel on `/settings/profile` reopens the wizard at step 1 through `/onboarding?restart=1`. Built: the goal card with its arc, numeric label and goal-met state (FR-020), the server-authoritative timer card with the three-second poll (FR-021), the next three plan entries (FR-022), the due and overdue to-dos with the Overdue label and priority order (FR-023), the seven-day minutes by subject as seven stacked columns plus a numeric table (FR-024, NFR-043), the live regions of A-2, the wizard with its skippable steps, the guided first session and its hint lines (FR-134 to FR-137), and the 44 px targets of NFR-087 on everything the milestone adds. The Definition of Done row stays open for the same three records as M01 to M12, and this milestone also lowers the overall coverage figures below M12's (45.38 statements against 47.99) because about 2,000 statements of client and page code have no DOM test runner in the tree; `npm run verify` exited 0 with 217 unit and 219 integration tests, the build produced 84 route rows and AC-E2E-01 took 69.5 seconds of the 180,000 ms bound.
 
 ### M14 Data export and account deletion
 

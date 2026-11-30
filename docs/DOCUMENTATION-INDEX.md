@@ -1,6 +1,6 @@
 # Documentation Index
 
-> Status: Updated by the Phase 8 audit, the M00 close-out, M01, M02, M03, M04, M05, M06, M07, M08, M09, M10, M11 and M12. This index covers 107 Markdown documents: 73 baseline planning documents, 7 Phase 8 governance documents and 27 build records. Owner approval evidence exists only for the M00 charter, the M01 authorization, the M01 close-out record, the M02 execution record, the M02 approval, the M03 execution record, the M03 approval, the M04 execution record and the M05 execution record, the M05 approval and the M10 approval (see [OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G); the product baseline remains unapproved. The M04, M05, M06, M07, M08, M09, M10, M11 and M12 execution records are recorded in the same section and are not approvals.
+> Status: Updated by the Phase 8 audit, the M00 close-out, M01, M02, M03, M04, M05, M06, M07, M08, M09, M10, M11, M12 and M13. This index covers 109 Markdown documents: 73 baseline planning documents, 7 Phase 8 governance documents and 29 build records. Owner approval evidence exists only for the M00 charter, the M01 authorization, the M01 close-out record, the M02 execution record, the M02 approval, the M03 execution record, the M03 approval, the M04 execution record and the M05 execution record, the M05 approval and the M10 approval (see [OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G); the product baseline remains unapproved. The M04, M05, M06, M07, M08, M09, M10, M11, M12 and M13 execution records are recorded in the same section and are not approvals.
 
 Product name in all documents: Lumora (the planning prompts call it "Study Tracker").
 
@@ -47,6 +47,8 @@ Product name in all documents: Lumora (the planning prompts call it "Study Track
 | [08-build/M11-COMPLETION-REPORT.md](08-build/M11-COMPLETION-REPORT.md) | M11 functionality, files, database changes, tests, findings, limitations, remaining tasks and recommended next milestone |
 | [08-build/M12-EVIDENCE.md](08-build/M12-EVIDENCE.md) | M12 commands, raw output, checklist status, the 28 unit and 20 integration cases by area, the performance probe with its EXPLAIN plans, the browser measurements at four widths, the coverage measurement and the Definition of Done check |
 | [08-build/M12-COMPLETION-REPORT.md](08-build/M12-COMPLETION-REPORT.md) | M12 functionality, files, database changes, tests, findings, limitations, remaining tasks and recommended next milestone |
+| [08-build/M13-EVIDENCE.md](08-build/M13-EVIDENCE.md) | M13 commands, raw output, checklist status, the unit and integration cases by area, the four-width browser pass with the timed AC-E2E-01 run, the coverage measurement and the Definition of Done check |
+| [08-build/M13-COMPLETION-REPORT.md](08-build/M13-COMPLETION-REPORT.md) | M13 functionality, files, database changes (none), tests, findings, limitations, remaining tasks and recommended next milestone |
 
 ## Root
 
