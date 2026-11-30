@@ -1,3 +1,7 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 import { FocusHeadingOnNavigate } from "./focus-heading";
 import { GuestNav } from "./guest-nav";
 import { isShipped, primaryNav, visibleNav } from "./nav";
@@ -11,6 +15,11 @@ import { SignOutButton } from "./sign-out-button";
  * `main` and each page h1 take `tabIndex={-1}` so the skip link and the navigation focus
  * move have a focusable target (A11Y-BASE).
  */
+/**
+ * A-1: the wizard is full screen without app navigation, so the shell drops its header on
+ * the bare routes and keeps only the skip link and the content column.
+ */
+const bareRoutes = ["/onboarding"] as const;
 export function Shell({
   signedIn,
   children,
@@ -29,39 +38,41 @@ export function Shell({
         Skip to main content
       </a>
 
-      <header className="border-b border-line">
-        <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center gap-6 px-4 py-3 sm:px-6">
-          {isShipped("/") ? (
-            <a href="/" className="-my-2 inline-flex min-h-11 items-center text-xl font-bold tracking-tight text-primary">
-              Lumora
-            </a>
-          ) : (
-            <span className="text-xl font-bold tracking-tight text-primary">Lumora</span>
-          )}
+      {!bare && (
+        <header className="border-b border-line">
+          <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center gap-6 px-4 py-3 sm:px-6">
+            {isShipped("/") ? (
+              <a href="/" className="-my-2 inline-flex min-h-11 items-center text-xl font-bold tracking-tight text-primary">
+                Lumora
+              </a>
+            ) : (
+              <span className="text-xl font-bold tracking-tight text-primary">Lumora</span>
+            )}
 
-          {items.length > 0 && (
-            <nav aria-label="Main" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              {items.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink-2 hover:text-primary"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          )}
+            {items.length > 0 && (
+              <nav aria-label="Main" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                {items.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink-2 hover:text-primary"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </nav>
+            )}
 
-          {signedIn ? (
-            <div className="ml-auto">
-              <SignOutButton />
-            </div>
-          ) : (
-            <GuestNav />
-          )}
-        </div>
-      </header>
+            {signedIn ? (
+              <div className="ml-auto">
+                <SignOutButton />
+              </div>
+            ) : (
+              <GuestNav />
+            )}
+          </div>
+        </header>
+      )}
 
       <main
         id="main"

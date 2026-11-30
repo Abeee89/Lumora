@@ -13,7 +13,7 @@ export default async function LogInPage({
   searchParams: Promise<{ notice?: string }>;
 }) {
   const session = await currentSession();
-  if (session !== null) redirect("/settings/profile");
+  if (session !== null) redirect("/dashboard");
 
   const { notice } = await searchParams;
 

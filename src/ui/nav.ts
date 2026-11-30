@@ -38,7 +38,8 @@ export type ShippedRoutes = Readonly<Record<string, true>>;
 /**
  * Routes that exist in this build. M02 adds the public pages and the three settings
  * sections that belong to profile, appearance and security; M03 adds Subjects and the
- * subject detail page; M12 adds Statistics. Keep this in step with `src/app`.
+ * subject detail page; M12 adds Statistics; M13 adds the Dashboard and the onboarding
+ * wizard, which A-1 keeps out of the navigation. Keep this in step with `src/app`.
  */
 export const shippedRoutes: ShippedRoutes = {
   "/": true,
@@ -59,6 +60,8 @@ export const shippedRoutes: ShippedRoutes = {
   "/timer": true,
   "/notes": true,
   "/statistics": true,
+  "/dashboard": true,
+  "/onboarding": true,
 };
 
 export function visibleNav(

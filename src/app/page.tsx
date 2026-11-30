@@ -6,10 +6,10 @@ import { ButtonLink } from "@/ui/control";
 
 export const metadata: Metadata = { title: "Lumora" };
 
-/** PU-1. A signed-in visitor goes to the app surface that exists today. */
+/** PU-1. A signed-in visitor goes to the Dashboard (A-2), the landing view after login. */
 export default async function EntryPage() {
   const session = await currentSession();
-  if (session !== null) redirect("/settings/profile");
+  if (session !== null) redirect("/dashboard");
 
   return (
     <div className="mx-auto max-w-[560px] space-y-6">

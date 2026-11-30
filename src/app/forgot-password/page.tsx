@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Reset your password · Lumora" };
 /** PU-4. */
 export default async function ForgotPasswordPage() {
   const session = await currentSession();
-  if (session !== null) redirect("/settings/profile");
+  if (session !== null) redirect("/dashboard");
 
   return (
     <div className="mx-auto max-w-[440px] space-y-6">

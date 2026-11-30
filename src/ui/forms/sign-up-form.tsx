@@ -8,7 +8,7 @@ import { messageFor, passwordHint, passwordMinLength } from "../messages";
 import { PasswordField } from "../password-field";
 import { errorCount, errorsFromFailure, type FieldErrors } from "./feedback";
 
-const STARTED = "/settings/profile";
+const STARTED = "/dashboard";
 
 interface ProfileView {
   displayName: string;

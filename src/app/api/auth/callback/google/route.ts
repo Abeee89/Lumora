@@ -96,9 +96,9 @@ export async function GET(request: Request): Promise<Response> {
       ),
     );
 
-    // NAVIGATION-STRUCTURE sends a signed-in user to `/dashboard`, which M04 owns; the
-    // only app page M02 ships is the profile section.
-    const landing = result.next === "/" ? "/settings/profile" : result.next;
+    // M13: the Dashboard is the landing view after login (NAVIGATION-STRUCTURE section 2);
+    // the dashboard sends a fresh account on to the wizard (FR-134).
+    const landing = result.next === "/" ? "/dashboard" : result.next;
     return redirect(landing, [
       sessionCookieFor(c, result.session.rawToken, sessionMaxAgeSeconds),
       cookieHeader(auth.GOOGLE_PENDING_COOKIE, "", { secure: c.secureCookies, maxAgeSeconds: 0 }),

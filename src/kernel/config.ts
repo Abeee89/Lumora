@@ -124,6 +124,16 @@ export const config = {
     /** FR-087: fewer than this many days with study data shows the empty state. */
     emptyStateMinDays: 3,
   },
+  dashboard: {
+    /** FR-022: the next three planned entries, earliest first. */
+    planEntries: 3,
+    /** A-2: the exam countdown strip shows the next three upcoming exams. */
+    upcomingExams: 3,
+    /** A-2: due and overdue to-dos share one card, bounded by one list page (FR-023). */
+    todos: 20,
+    /** FR-024: the trailing window of the seven-day card. */
+    weekDays: 7,
+  },
   idempotency: {
     /** R8. */
     retentionDays: 7,

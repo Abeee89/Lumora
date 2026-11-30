@@ -7,7 +7,7 @@ import { Button, ButtonLink, ErrorPanel, FieldError, FormFields, Label, Panel, T
 import { messageFor } from "../messages";
 import { PasswordField } from "../password-field";
 
-const STARTED = "/settings/profile";
+const STARTED = "/dashboard";
 
 const noticeCopy: Readonly<Record<string, { tone: "info" | "error"; text: string }>> = {
   expired: { tone: "info", text: "Your session ended. Log in to continue." },

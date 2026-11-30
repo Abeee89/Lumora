@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Create your account · Lumora" };
 /** PU-2. */
 export default async function SignUpPage() {
   const session = await currentSession();
-  if (session !== null) redirect("/settings/profile");
+  if (session !== null) redirect("/dashboard");
 
   return (
     <div className="mx-auto max-w-[440px] space-y-6">
