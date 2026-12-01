@@ -1101,9 +1101,13 @@ export async function purgeTimer(userId: string, database: Queryable): Promise<n
   return rows.length;
 }
 
-/** Registered export contributor (FR-130, FR-131). */
+/**
+ * Registered export contributor (FR-130, FR-131). The runs carry the phase snapshot and
+ * the settings row carries the current preferences: `purgeTimer` deletes both, so an
+ * export that dropped the settings would lose data the purge removes (NFR-032).
+ */
 export async function exportTimer(userId: string, database: Queryable): Promise<unknown[]> {
-  return database.query<Record<string, unknown>>(
+  const runs = await database.query<Record<string, unknown>>(
     `SELECT r.id, r.subject_id, r.topic_id, r.plan_entry_id, r.mode, r.state, r.phase,
             r.phase_ends_at, r.cycle_index, r.pomodoros_completed, r.focus_min, r.break_min,
             r.long_break_min, r.cycles_before_long_break, r.started_at, r.timezone,
@@ -1111,6 +1115,16 @@ export async function exportTimer(userId: string, database: Queryable): Promise<
        FROM timer_runs r WHERE r.user_id = $1 ORDER BY r.started_at, r.id`,
     [userId],
   );
+  const settings = await database.query<Record<string, unknown>>(
+    `SELECT focus_min, break_min, long_break_min, cycles_before_long_break, audio_loop,
+            audio_volume, version, created_at, updated_at
+       FROM timer_settings WHERE user_id = $1`,
+    [userId],
+  );
+  return [
+    ...runs.map((row) => ({ kind: "run", ...row })),
+    ...settings.map((row) => ({ kind: "settings", ...row })),
+  ];
 }
 
 /** SUBJ-06, EC-007: a live run on the subject blocks archiving and names itself. */

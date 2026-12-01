@@ -26,6 +26,7 @@ export default defineConfig({
         "src/modules/tasks/**": { lines: 80, functions: 70, branches: 70, statements: 80 },
         "src/modules/notes/**": { lines: 80, functions: 70, branches: 70, statements: 80 },
         "src/modules/analytics/**": { lines: 80, functions: 70, branches: 70, statements: 80 },
+        "src/modules/profile/**": { lines: 80, functions: 70, branches: 70, statements: 80 },
       },
     },
     projects: [

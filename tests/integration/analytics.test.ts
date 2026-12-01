@@ -33,8 +33,10 @@ import { startApiEnvironment, type ApiEnvironment } from "./support/environment"
  * manual parts add back to the day, an archived subject keeps its minutes and its label,
  * the goal hit rate judges each day against the target in force on it inside the account
  * window, planned and actual minutes stay apart with a signed variance, and the range
- * rules answer `invalid_date_range`. Every date is a fixed October 2026 day in the past;
- * the one date-dependent assertion reads the run's own UTC clock.
+ * rules answer `invalid_date_range`. Every date the filters read is a fixed October 2026 day in
+ * the past, and the plan entries are created at a fixed 2031 instant the future rule accepts and
+ * then backdated, so no fixture rots as the clock passes it; the one date-dependent assertion
+ * reads the run's own UTC clock.
  */
 describe("statistics endpoints", () => {
   let environment: ApiEnvironment;
@@ -380,8 +382,10 @@ describe("statistics endpoints", () => {
       const history = await createSubject(user, "History");
       const plannedDay = "2026-10-20";
       const unplannedDay = "2026-10-21";
-      const first = await createPlanEntry(user, maths.id, "2026-12-01T10:00:00.000Z", 120);
-      const second = await createPlanEntry(user, history.id, "2026-12-02T10:00:00.000Z", 60);
+      // A fixed instant the future rule cannot outrun: both entries are backdated below, so the
+      // creation instant only has to be in the future whenever the suite runs.
+      const first = await createPlanEntry(user, maths.id, "2031-01-01T10:00:00.000Z", 120);
+      const second = await createPlanEntry(user, history.id, "2031-01-02T10:00:00.000Z", 60);
       await backdate(first.id, `${plannedDay}T10:00:00.000Z`);
       await backdate(second.id, `${unplannedDay}T10:00:00.000Z`);
       await createSession(
@@ -414,7 +418,7 @@ describe("statistics endpoints", () => {
       const user = await signUpUser();
       const maths = await createSubject(user, "Maths");
       const day = "2026-10-22";
-      const entry = await createPlanEntry(user, maths.id, "2026-12-03T10:00:00.000Z", 30);
+      const entry = await createPlanEntry(user, maths.id, "2031-01-03T10:00:00.000Z", 30);
       await backdate(entry.id, `${day}T10:00:00.000Z`);
       await createSession(user, maths.id, `${day}T10:00:00.000Z`, `${day}T10:20:00.000Z`, entry.id);
 

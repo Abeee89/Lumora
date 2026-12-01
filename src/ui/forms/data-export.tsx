@@ -181,16 +181,16 @@ export function DataExport({ initial }: { initial: ExportView[] }) {
                 )}
 
                 {row.status === "completed" && (
-                  <p className="text-sm text-ink-2">
-                    Ready{row.fileBytes === undefined ? "" : `, ${formatBytes(row.fileBytes)}`}.{" "}
+                  <div className="space-y-1 text-sm text-ink-2">
+                    <p>Ready{row.fileBytes === undefined ? "" : `, ${formatBytes(row.fileBytes)}`}.</p>
                     <a
-                      className="text-primary underline underline-offset-2 hover:text-primary-hover"
+                      className="inline-flex min-h-11 items-center text-primary underline underline-offset-2 hover:text-primary-hover"
                       href={`/api/app/exports/${row.id}/download`}
                       download
                     >
                       Download
                     </a>
-                  </p>
+                  </div>
                 )}
 
                 {row.status === "failed" && (

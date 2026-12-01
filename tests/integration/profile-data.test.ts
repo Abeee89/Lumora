@@ -162,6 +162,13 @@ describe("data export and account deletion", () => {
       body: { title: "Formulas", body: "# v = d / t", subjectId },
     });
     expect(note.status, JSON.stringify(note.body)).toBe(201);
+    const timerSettings = await call("/api/app/timer/settings", {
+      method: "PATCH",
+      cookie: user.cookie,
+      body: { focusMin: 30 },
+    });
+    expect(timerSettings.status, JSON.stringify(timerSettings.body)).toBe(200);
+
     return user;
   }
 
@@ -321,6 +328,16 @@ describe("data export and account deletion", () => {
         [user.userId],
       );
       expect(exportedSeconds).toBe(Number(statistics?.seconds ?? "0"));
+    });
+
+    it("exports the timer settings row when the account never started a run (NFR-032)", async () => {
+      const user = await seededUser();
+      const id = await completedExport(user, "json");
+
+      const download = await downloadExport(user, id);
+      expect(download.status).toBe(200);
+      const body = JSON.parse(new TextDecoder().decode(download.bytes)) as Record<string, unknown[]>;
+      expect(body.timer).toEqual([expect.objectContaining({ kind: "settings", focus_min: 30 })]);
     });
 
     it("hides another user's export and answers a malformed id like a miss (NFR-016)", async () => {

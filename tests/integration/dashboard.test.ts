@@ -123,10 +123,15 @@ describe("dashboard and onboarding", () => {
     return parseBody(stopTimerResultSchema, response, "POST /api/app/timer/stop");
   }
 
-  /** One studied run of `minutes`, which is what every card below reads back. */
+  /**
+   * One studied run of `minutes`, which is what every card below reads back. The extra two
+   * seconds are slack for the clock crossing: `elapse` writes the segment start from the
+   * database's `now()`, while the stop reads the application's clock, so a sub-second step
+   * between the two would otherwise turn a 60-second run into 59 and discard it.
+   */
   async function study(user: TestUser, subjectId: string, minutes: number) {
     const run = await startStopwatch(user, subjectId);
-    await elapse(run.id, minutes * 60);
+    await elapse(run.id, minutes * 60 + 2);
     const stopped = await stopRun(user, run);
     expect(stopped.outcome, JSON.stringify(stopped)).toBe("saved");
     expect(stopped.session?.durationSeconds).toBeGreaterThanOrEqual(minutes * 60);
