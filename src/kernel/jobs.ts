@@ -13,3 +13,11 @@ export interface ScheduledJob {
   /** Runs the effect. Handlers are safe to run twice (BACKGROUND-JOBS section 3). */
   run(database: Queryable, now: Date): Promise<unknown>;
 }
+
+/** An event-driven job: dispatched through the outbox relay, not a cron. */
+export interface EventJob {
+  /** pg-boss queue name; BACKGROUND-JOBS section 2 lists one per job. */
+  name: string;
+  /** Runs the effect with the outbox payload. Handlers are safe to run twice. */
+  run(database: Queryable, payload: Record<string, unknown>, now: Date): Promise<unknown>;
+}

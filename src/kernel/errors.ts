@@ -83,6 +83,7 @@ export const errorCatalog = {
   already_member: entry("conflict", 409, false, "Already a member."),
   past_entry_read_only: entry("conflict", 409, false, "Past plan entries are read-only."),
   session_already_closed: entry("conflict", 409, false, "The session is already closed."),
+  export_not_ready: entry("conflict", 409, false, "The export is still running."),
 
   rate_limited: entry("rate_limit", 429, true, "Too many requests."),
   ai_daily_limit_reached: entry("rate_limit", 429, false, "The daily AI limit was reached."),

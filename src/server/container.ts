@@ -98,6 +98,13 @@ export function registerContributions(database: Database): void {
   if (!purgeHandlers.has("profile")) {
     purgeHandlers.register("profile", (userId) => profile.purgeProfile(userId, database));
   }
+  // Exports before auth: the auth handler deletes the user row, and the file KEYS must be
+  // read before the rows cascade away (NFR-031).
+  if (!purgeHandlers.has("exports")) {
+    purgeHandlers.register("exports", (userId) =>
+      profile.purgeExports(database, profile.configuredExportFileStore(), userId),
+    );
+  }
   if (!purgeHandlers.has("auth")) {
     purgeHandlers.register("auth", (userId) => auth.purgeUser(database, userId, new Date()));
   }

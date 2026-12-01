@@ -22,6 +22,8 @@ const schema = z.object({
   GOOGLE_REDIRECT_URI: z.string().url().optional(),
   /** Directory the local email sink writes to when no provider is configured (U-A2). */
   EMAIL_SINK_DIR: z.string().optional(),
+  /** Directory the export file store writes under (M14); defaults to `.artifacts/exports`. */
+  EXPORT_DIR: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

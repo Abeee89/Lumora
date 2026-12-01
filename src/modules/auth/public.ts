@@ -32,6 +32,7 @@ export {
 export {
   createSession,
   resolveSession,
+  revokeAllSessions,
   type SessionIdentity,
   type NewSession,
 } from "./sessions";

@@ -159,6 +159,18 @@ export const config = {
     /** BACKGROUND-JOBS section 2: "Timer idle auto-close" (FR-047), every minute in UTC. */
     timerIdleCloseQueue: "timer_idle_close",
     timerIdleCloseCron: "* * * * *",
+    /** BACKGROUND-JOBS section 2: "Export file expiry" (FR-130..132), hourly in UTC. */
+    exportExpiryQueue: "export_file_expiry",
+    exportExpiryCron: "0 * * * *",
+    /** BACKGROUND-JOBS section 2: "Account purge" (FR-007), daily in UTC. */
+    accountPurgeQueue: "account_purge",
+    accountPurgeCron: "0 4 * * *",
+    /** Daily backstop for the event-driven purge (the event queue cannot also be a cron). */
+    accountPurgeSweepQueue: "account_purge_sweep",
+    /** BACKGROUND-JOBS section 2: "Backup re-purge after restore" (NFR-104), manual. */
+    backupRepurgeQueue: "backup_repurge",
+    /** BACKGROUND-JOBS section 2: "Export generation", event on export request. */
+    exportGenerationQueue: "export_generation",
   },
   rateLimit: {
     windowSeconds: 60, // API-CONVENTIONS section 10

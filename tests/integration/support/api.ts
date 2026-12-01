@@ -18,6 +18,10 @@ import { POST as completeReset } from "@/app/api/app/auth/password-reset/complet
 import { POST as requestReset } from "@/app/api/app/auth/password-reset/request/route";
 import { GET as getProfile, PATCH as patchProfile } from "@/app/api/app/profile/route";
 import { PATCH as patchOnboarding } from "@/app/api/app/profile/onboarding/route";
+import { GET as getExports, POST as requestExport } from "@/app/api/app/exports/route";
+import { GET as getExport } from "@/app/api/app/exports/[exportId]/route";
+import { GET as downloadExport } from "@/app/api/app/exports/[exportId]/download/route";
+import { POST as requestAccountDeletion } from "@/app/api/app/account/deletion/route";
 import { POST as bulkTopics } from "@/app/api/app/subjects/[subjectId]/topics/bulk/route";
 import { PUT as reorderTopics } from "@/app/api/app/subjects/[subjectId]/topics/order/route";
 import { GET as getTopics, POST as createTopic } from "@/app/api/app/subjects/[subjectId]/topics/route";
@@ -158,6 +162,33 @@ export async function call(path: string, options: CallOptions = {}): Promise<Api
     }
   }
   return { status: response.status, body, headers: response.headers, cookies: parseCookies(response) };
+}
+
+export interface BinaryResponse {
+  status: number;
+  bytes: Uint8Array;
+  headers: Headers;
+  /** The parsed error envelope for a non-2xx answer, otherwise null. */
+  error: unknown;
+}
+
+/** PROF-08 streams bytes; this variant keeps them intact and parses an error as JSON. */
+export async function callDownload(path: string, options: CallOptions = {}): Promise<BinaryResponse> {
+  const headers = new Headers();
+  if (options.cookie !== undefined) headers.set("cookie", options.cookie);
+  headers.set("x-forwarded-for", options.ip ?? "203.0.113.10");
+  const request = new Request(`${appOrigin}${path}`, { method: "GET", headers });
+  const response = await dispatch("GET", new URL(request.url).pathname, request);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (response.ok) return { status: response.status, bytes, headers: response.headers, error: null };
+  const text = new TextDecoder().decode(bytes);
+  let error: unknown;
+  try {
+    error = JSON.parse(text);
+  } catch {
+    error = text;
+  }
+  return { status: response.status, bytes, headers: response.headers, error };
 }
 
 async function dispatch(method: string, path: string, request: Request): Promise<Response> {
@@ -377,6 +408,28 @@ async function dispatch(method: string, path: string, request: Request): Promise
   const signInPath = /^\/api\/app\/auth\/sign-ins\/([^/]+)$/.exec(path);
   if (method === "DELETE" && signInPath !== null) {
     return deleteSignIn(request, { params: Promise.resolve({ signInId: signInPath[1] ?? "" }) });
+  }
+
+  const exportsPath = /^\/api\/app\/exports$/.exec(path);
+  if (exportsPath !== null) {
+    if (method === "GET") return getExports(request);
+    if (method === "POST") return requestExport(request);
+  }
+
+  const exportDownloadPath = /^\/api\/app\/exports\/([^/]+)\/download$/.exec(path);
+  if (method === "GET" && exportDownloadPath !== null) {
+    return downloadExport(request, {
+      params: Promise.resolve({ exportId: exportDownloadPath[1] ?? "" }),
+    });
+  }
+
+  const exportPath = /^\/api\/app\/exports\/([^/]+)$/.exec(path);
+  if (method === "GET" && exportPath !== null) {
+    return getExport(request, { params: Promise.resolve({ exportId: exportPath[1] ?? "" }) });
+  }
+
+  if (method === "POST" && path === "/api/app/account/deletion") {
+    return requestAccountDeletion(request);
   }
 
   throw new Error(`unrouted ${method} ${path}`);

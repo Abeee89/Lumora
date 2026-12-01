@@ -9,7 +9,7 @@
  *   the job's queue declared `policy: "stately"`: pg-boss v12 deduplicates a queued key
  *   only for `short`/`stately`/`exclusive` (`singleton` covers active jobs alone).
  */
-import { config } from "./config.js";
+import { config } from "./config";
 
 export interface OutboxEvent {
   jobName: string;

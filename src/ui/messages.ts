@@ -44,6 +44,9 @@ export const errorCopy: Readonly<Record<string, string>> = {
   idempotency_key_required: "Reload the page and try again.",
   request_in_progress: "That request is still running. Wait a moment and try again.",
   goal_out_of_range: "Choose a whole number of minutes from 5 to 1440.",
+  export_limit_reached: "An export is already in progress. Wait for it to finish.",
+  export_not_ready: "This export is still running. Try again when it is ready.",
+  storage_unavailable: "The export file is unavailable right now. Try again in a moment.",
 };
 
 /** Fallback for a code the UI has no copy for. */

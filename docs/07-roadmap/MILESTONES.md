@@ -471,11 +471,12 @@ M00 close-out is complete for evidence and teardown, but M00 is not a full pass 
 - **Tests:** purge completeness over every table; export reconciliation; expiry; deletion re-check after simulated restore; ownership contract on exports.
 - **Acceptance criteria:** AC-FR-007-*, AC-FR-130-* to AC-FR-132-*; AC-E2E-09.
 - **Completion checklist:**
-  - [ ] Every module's purge handler and export contributor registered
-  - [ ] Purge-coverage test present and passing
-  - [ ] Export reconciles with statistics
-  - [ ] Backup re-purge job runnable from the runbook
+  - [x] Every module's purge handler and export contributor registered
+  - [x] Purge-coverage test present and passing
+  - [x] Export reconciles with statistics
+  - [x] Backup re-purge job runnable from the runbook
   - [ ] DEFINITION-OF-DONE.md checked
+- **As built (2026-12-01):** evidence, per-row proof and the open row are in [08-build/M14-EVIDENCE.md](../08-build/M14-EVIDENCE.md); the record is [08-build/M14-COMPLETION-REPORT.md](../08-build/M14-COMPLETION-REPORT.md). Shipped: `db/migrations/0011_profile_data.sql` with `data_exports` (one running export per user through a partial unique index, `file_key` exactly when completed) and `account_deletion_log` (no FK, so the audit row survives the purge); PROF-04 at `/api/app/account/deletion` with the typed `DELETE` confirmation and exactly one proof (the credential password, or a Google ID token bound to the stored provider link); PROF-05..PROF-08 under `/api/app/exports` with the idempotent create, the last five rows, the status resource and the owner-checked download; `src/modules/profile/exports.ts` with the local file store, the hand-rolled ZIP writer, the CSV formula prefix and the nine data contributors (subjects, topics, exams, plans, timer, sessions, goals, tasks, notes) plus the `profile` section in JSON; `src/modules/profile/deletion.ts` with the ordered purge-handler run, the immediate `account.purge.<userId>` event, the daily sweep at `0 4 * * *` and the backup re-purge; the worker registers the two scheduled jobs and the three event jobs; `/settings/data` (A-15 export and delete sections) with the polling progress bar, the quota message, the danger-zone dialog and the Google reauthentication helper. Twelve purge handlers and ten export contributors are registered in `src/server/container.ts`, and `tests/unit/purge-coverage.test.ts` reads the migrations and fails when a `user_id` table has no handler. The 10,000-session export measured 810 ms against the 60 s bound.
 
 ### M15 MVP hardening and release
 

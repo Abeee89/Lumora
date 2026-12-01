@@ -299,13 +299,20 @@ export async function purgeProfile(userId: string, database: Queryable): Promise
   return rows.length;
 }
 
-/** Registered export contributor (FR-130, FR-131). */
+/**
+ * Registered export contributor (FR-130, FR-131, NFR-032). The account columns live in
+ * `users`, not `user_profiles`, so the section joins them: OD-M25 asks for e-mail,
+ * display name and age confirmation before an export counts as complete.
+ */
 export async function exportProfile(userId: string, database: Queryable): Promise<unknown> {
   const rows = await database.query<Record<string, unknown>>(
-    `SELECT display_name, timezone, rollover_hour, theme, primary_goal,
-            onboarding_completed_at, onboarding_dismissed_at, onboarding_steps,
-            created_at, updated_at
-     FROM user_profiles WHERE user_id = $1`,
+    `SELECT u.email, u.email_verified, u.age_confirmed_at,
+            p.display_name, p.timezone, p.rollover_hour, p.theme, p.primary_goal,
+            p.onboarding_completed_at, p.onboarding_dismissed_at, p.onboarding_steps,
+            p.created_at, p.updated_at
+       FROM users u
+       LEFT JOIN user_profiles p ON p.user_id = u.id
+      WHERE u.id = $1`,
     [userId],
   );
   return rows[0] ?? null;

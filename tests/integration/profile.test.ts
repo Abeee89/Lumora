@@ -247,9 +247,11 @@ describe("profile endpoints", () => {
     // references both; sessions purge before plans so the plan link (SET NULL, EC-022)
     // never blocks the cascade; goals purge before topics and subjects because
     // subject_goals -> subjects is NO ACTION (BR-029 keeps an archived subject); notes
-    // purge before topics and subjects because both note FKs are NO ACTION.
+    // purge before topics and subjects because both note FKs are NO ACTION; exports purge
+    // before auth because auth deletes the user row and the file keys must be read first.
     expect(purgeHandlers.keys()).toEqual([
       "profile",
+      "exports",
       "auth",
       "exams",
       "plans",

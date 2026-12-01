@@ -52,6 +52,7 @@ export const shippedRoutes: ShippedRoutes = {
   "/settings/appearance": true,
   "/settings/study": true,
   "/settings/security": true,
+  "/settings/data": true,
   "/subjects": true,
   "/plan": true,
   "/calendar": true,

@@ -20,6 +20,7 @@ const buttonBase =
 const buttonVariants = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
   secondary: "border border-line-strong bg-surface text-ink hover:text-primary",
+  danger: "bg-error text-white hover:opacity-90",
 } as const;
 
 export function controlBorder(invalid: boolean): string {

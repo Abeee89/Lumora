@@ -15,6 +15,10 @@ const noticeCopy: Readonly<Record<string, { tone: "info" | "error"; text: string
   age: { tone: "info", text: "Confirm your age and time zone to finish creating your account." },
   google: { tone: "error", text: "Google sign-in did not finish. Try again." },
   signedout: { tone: "info", text: "You are signed out." },
+  deleted: {
+    tone: "info",
+    text: "Your account is scheduled for deletion. Every session is signed out.",
+  },
   unavailable: {
     tone: "error",
     text: "Google sign-in is not available right now. Use your email and password.",

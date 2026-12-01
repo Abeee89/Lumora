@@ -341,6 +341,24 @@ export const statsRangeQuery = z
   })
   .strict();
 
+/** PROF-05 body: `CreateDataExportInput` (API-SCHEMAS section 3). */
+export const createDataExportSchema = z
+  .object({ format: z.enum(["csv", "json"]) })
+  .strict();
+
+/**
+ * PROF-04 body: `DeleteAccountInput` (API-SCHEMAS section 3). Exactly one proof is
+ * enforced in the module, which knows the account's providers; the adapter bounds the
+ * strings and requires the typed confirmation.
+ */
+export const deleteAccountSchema = z
+  .object({
+    password: z.string().max(200).optional(),
+    reauthToken: z.string().max(8192).optional(),
+    confirmation: z.string(),
+  })
+  .strict();
+
 export const sessionMaxAgeSeconds = config.auth.sessionLifetimeDays * 24 * 60 * 60;
 
 export function defaultContainer(): Container {
@@ -435,13 +453,14 @@ export function includeArchivedQuery(url: URL): boolean {
 export async function enforceUserRate(
   c: Container,
   identity: auth.SessionIdentity,
-  kind: "read" | "write" | "heavy" | "timer",
+  kind: "read" | "write" | "heavy" | "timer" | "delete",
 ): Promise<void> {
   const limit = {
     read: config.rateLimit.readPerUserPerMinute,
     write: config.rateLimit.writePerUserPerMinute,
     heavy: config.rateLimit.heavyPerUserPerMinute,
     timer: config.rateLimit.timerPerUserPerMinute,
+    delete: config.rateLimit.deletePerUserPerMinute,
   }[kind];
   try {
     const result = await c.authDeps.limiter.consume(
