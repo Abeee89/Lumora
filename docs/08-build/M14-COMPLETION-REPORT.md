@@ -95,6 +95,7 @@ Changed in this pass after the owner's commit `74434ae`:
 | `tests/integration/profile-data.test.ts` | the seeded user now PATCHes the timer settings, and a case asserts the timer section carries the settings row |
 | `tests/unit/profile-data.test.ts` | a case asserts the empty-registry guard fails the row and writes no file |
 | `tests/integration/analytics.test.ts` | the three STAT-06 plan entries start at a fixed 2031 instant and are backdated, so the fixture no longer rots as the clock passes 2026-12-01 |
+| `tests/integration/dashboard.test.ts` | the `study` helper ages each run by two seconds more than its length, so a sub-second clock disagreement cannot make a 60-second run under a minute |
 | `vitest.config.ts` | a `src/modules/profile/**` coverage floor at 80 statements and lines and 70 branches and functions, the same as the eight modules before it |
 
 ## 5. Database changes
@@ -109,6 +110,37 @@ Two decisions the milestone had to make, both recorded because they change what 
 - **The CSV archive carries nine files where AC-FR-130-1 names seven.** The acceptance criterion lists subjects, sessions, plan entries, to-dos, notes and exams (plus the profile), and Timer and Goals were not named. Both own user data that the purge deletes, and NFR-032 forbids dropping user-owned data from the export, so both ship as sections and the deviation is stated rather than silently omitted.
 - **The ZIP container is the PROF-08 proposal.** The endpoint specification names the MIME type and the filename but not the container; a ZIP of one CSV per section was chosen because a single CSV cannot carry nine different column sets, and the writer is hand-rolled so the archive is byte-stable.
 
+## 6. Tests executed and results
+
+Every command below was run on the tree this report describes, after the last source edit and after both integration-fixture fixes. Times are the wall clock the harness printed.
+
+| Command | Result |
+|---|---|
+| `npm run verify` | exit 0, 323.41 s. `tsc --noEmit` and `eslint .` clean, boundary check passed, unit 30 files / 229 tests, integration 18 files / 231 tests |
+| `npx vitest run --project integration tests/integration/profile-data.test.ts` | exit 0, 12 cases in 25.71 s, including AC-FR-007, AC-FR-130, AC-FR-131, AC-FR-132 and AC-E2E-09 |
+| `npx vitest run --project integration tests/integration/auth.test.ts` | exit 0, 12 cases in 27.97 s, run alone after the one harness timeout E01 records |
+| `npx vitest run --project integration tests/integration/analytics.test.ts` | exit 0, 20 cases in 22.41 s |
+| `npx vitest run --project integration tests/integration/dashboard.test.ts` | exit 0, 7 cases in 12.69 s |
+| `npm run test:coverage` | exit 0, 332.62 s, 48 files / 460 tests, 46.12 statements, 36.55 branches, 43.36 functions, 46.97 lines over the whole tree; every module floor passes, including the `src/modules/profile/**` floor this milestone adds |
+| `npx next build` | exit 0, 33.71 s, 62 static pages, 89 route rows, the five M14 routes present and no route removed |
+| NFR-005 export measurement | the integration case logs `export of 10,000 sessions took 810 ms` against the 60 s bound |
+| Browser pass | 12 screenshots over a live server and worker at 360, 768, 1280 and 2560 px on `/settings/data` |
+
+What the browser pass proved, per the DoD rows that no automated test can reach:
+
+| Check | Observation |
+|---|---|
+| Export, empty state | the page offers both formats with the quota line and no stale rows |
+| Export, running | the progress bar reads `aria-valuetext="0%"` and polls the status resource until it completes |
+| Export, completed | the row reads `Ready, 2.6 KB.` and Download is a 44 px target |
+| Download | `200`, `application/zip`, `attachment; filename="lumora-export-<id>.zip"`, 2,634 bytes, the bytes start with `PK`; the archive holds nine entries and ten data rows (exams 1, plans 1, timer 1, sessions 2, goals 1, tasks 1, notes 1, subjects 1, topics 1) |
+| Quota | the sixth request in the window answers `429` with `export_limit_reached` and `{running: 1, limit: 5, used: 2}` |
+| Delete dialog | a wrong password prints `Email or password is not correct.` and the dialog stays open |
+| Deletion | the accepted request lands on `/login?notice=deleted`, the notice reads `Your account is scheduled for deletion. Every session is signed out.`, the session cookie is gone, and a second visit lands on `/login?notice=expired` |
+| Layout at four widths | `scrollWidth` equals the viewport at 360, 768, 1280 and 2560 px, page heights 1,219 / 1,361 / 1,105 / 981 / 981, 23 or 24 interactive elements with the only sub-44 px targets being `Skip to main content` and the closed dialog's own buttons |
+
+The twelve captures are the `.artifacts/m14-*.png` files in the tree; the raw measurements behind the last three rows are in the harness's `m14-report.json` in the session temp directory, and the harness notes and the environment are in [M14-EVIDENCE.md](M14-EVIDENCE.md) E06.
+
 ## 7. Technical findings and defects fixed
 
 Six defects were found and fixed in this pass.
@@ -122,11 +154,12 @@ Six defects were found and fixed in this pass.
 | `timer_settings` was deleted by the purge and missing from the export | the contributor returned `timer_runs` only | the timer section carries the runs and one settings row discriminated by `kind`, with a comment naming NFR-032; the integration case asserts the settings row for an account that never started a run |
 | The `Download` control in a completed export row measured 19 px high | it was a bare text link inside a paragraph | `inline-flex min-h-11 items-center`; the browser pass re-measured every interactive element at four widths and no control the milestone adds is under 44 px |
 
-Three further corrections belong to the same pass, two of them in tests the milestone did not write:
+Four further corrections belong to the same pass, three of them in tests the milestone did not write:
 
 - `tests/integration/profile.test.ts` still asserted the M13 purge order and failed. The contract now names `exports` before `auth`, because the auth handler deletes the `users` row and cascades `data_exports` away, so the file keys have to be read first.
 - `exportProfile`'s select and the export fixtures were written before the palette rule was applied: `subjects.color` is a palette **key**, not a hex value. The throwaway browser seed sent a hex and the API answered `validation_field` with `rule: "enum"`, which is the behaviour the subject schema promises.
 - `tests/integration/analytics.test.ts` created its two STAT-06 plan entries at `2026-12-01T10:00:00Z` and `2026-12-02T10:00:00Z`, fixed instants chosen as "the future" when M12 was written. The clock reached the first of them during this pass, so PLAN-02's future rule answered `validation_failed` with `{path: "startsAt", rule: "future"}` and the case, plus the coverage run that contains it, failed once and only once the date passed. Both entries, and the third in the case below them, now start at a fixed 2031 instant and are backdated before they assert, so the fixture cannot rot again; the file exits 0 with 20 cases in 22.41 s.
+- `tests/integration/dashboard.test.ts` failed three cases in one coverage run and none when run alone: the `study` helper aged the run by exactly `minutes * 60` seconds, and `elapse` writes the segment start from the database's `now()` while the stop measures against the application's clock, so any sub-second disagreement between the two shortens the measured run. Under load that turned 60 seconds of study into 59, so the stop discarded it ("expected 'discarded' to be 'saved'"), and turned 2,700 into 2,699 ("expected 2699 to be greater than or equal to 2700"). The helper now ages the run by two extra seconds and still asserts at least `minutes * 60`; the file exits 0 with 7 cases in 12.69 s.
 
 The browser harness itself needed three corrections, recorded as harness notes rather than product defects: `tab.observe()` times out on the polling page, `waitForUrl` waits for a navigation event that a client-side `window.location.assign` does not raise, and a `text/Delete account` selector matches the dialog's own hidden submit button before the opener, so the opener is addressed as `role/button[name="Delete account"]`.
 
@@ -154,8 +187,8 @@ The browser harness itself needed three corrections, recorded as harness notes r
 |---|---|
 | `docs/08-build/M14-EVIDENCE.md` | new: E01 to E07 with the commands, the observed output and the measurement tables |
 | `docs/08-build/M14-COMPLETION-REPORT.md` | new: this record |
-| `docs/07-roadmap/MILESTONES.md` | the M14 card: four checklist rows checked, the Definition of Done row left unchecked, and the "As built (2026-12-01)" paragraph |
-| `docs/OPEN-DECISIONS.md` | section G: the M14 execution row with the deviations, the open item and the evidence |
+| `docs/07-roadmap/MILESTONES.md` | the M14 card: four checklist rows checked, the Definition of Done row left unchecked, the "As built (2026-12-01)" paragraph and the correction note |
+| `docs/OPEN-DECISIONS.md` | section G: the M14 execution row and the M14 correction row, with the deviations, the open item and the evidence |
 | `docs/IMPLEMENTATION-READINESS.md` | the M14 paragraph and section 7's authorization list, now M01 to M14 with M15 named next |
 | `docs/CHANGELOG.md` | the M14 section |
 | `README.md` | the M14 build-state block and the evidence links |

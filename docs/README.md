@@ -2,7 +2,7 @@
 
 Lumora is a web application where learners plan study time, study with a timer, record sessions and compare actual effort with the plan. The planning prompts call it "Study Tracker"; the documents use Lumora.
 
-> Status: M14 (data export and account deletion) was executed on 2026-12-01 under the M14 build instruction ([OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G); evidence, the completion record, the findings and the unchecked row are in [08-build/M14-EVIDENCE.md](08-build/M14-EVIDENCE.md) and [08-build/M14-COMPLETION-REPORT.md](08-build/M14-COMPLETION-REPORT.md). M14 is not closed: its Definition of Done row stays unchecked because the by-layer coverage floors are neither enforced nor met, axe cannot run, no screen reader was driven and the build carries no milestone tag. M13 (dashboard and onboarding) was executed on 2026-11-30 under the M13 build instruction, and the delivery record is in the same section.
+> Status: M14 (data export and account deletion) was executed on 2026-12-01 under the M14 build instruction ([OPEN-DECISIONS.md](OPEN-DECISIONS.md) section G); evidence, the completion record, the findings and the unchecked row are in [08-build/M14-EVIDENCE.md](08-build/M14-EVIDENCE.md) and [08-build/M14-COMPLETION-REPORT.md](08-build/M14-COMPLETION-REPORT.md). M14 is not closed: its Definition of Done row stays unchecked because the overall coverage figures stay below the 80 per cent targets (every module floor passes, including the new `src/modules/profile/**` one), axe cannot run, no screen reader was driven and the build carries no milestone tag. M13 (dashboard and onboarding) was executed on 2026-11-30 under the M13 build instruction, and the delivery record is in the same section.
 
 ## Reading order
 

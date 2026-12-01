@@ -44,7 +44,7 @@
 
 ## E01 Typecheck, lint, boundaries and the full suite
 
-`npm run verify`, condensed to the stage lines and the two tier summaries from `.artifacts/m14-verify6.log`:
+`npm run verify`, the last run of this pass and the one the tree carries, condensed to the stage lines and the two tier summaries:
 
 ```
 > lumora@0.1.0 typecheck
@@ -61,34 +61,36 @@ Boundary check passed.
       Tests  231 passed (231)
 ```
 
-Exit 0, wall clock 348.61 s. `tsc --noEmit` printed nothing, `eslint .` printed nothing, and the boundary check passed, so no module imports across a rank it may not, and the worker's import of the composition root stays inside the rule the checker enforces. Both tiers run against the embedded PostgreSQL 18.6 instance on port 55432 with all eleven migrations applied.
+Exit 0, wall clock 323.41 s, on the tree after every fix in this pass (`tests/integration/analytics.test.ts`, `tests/integration/dashboard.test.ts` and the `src/modules/profile/**` floor included). `tsc --noEmit` printed nothing, `eslint .` printed nothing, and the boundary check passed, so no module imports across a rank it may not, and the worker's import of the composition root stays inside the rule the checker enforces. Both tiers run against the embedded PostgreSQL 18.6 instance on port 55432 with all eleven migrations applied.
 
 Two earlier runs of the same command are part of the record. The first ended with exit 1 because `tests/integration/profile.test.ts` still asserted the M13 purge order; the suite reported `1 failed | 17 passed` with 230 cases and the `exports` handler had moved ahead of `auth`. The second run ended with exit 1 for a different reason and not a test result: `tests/integration/auth.test.ts` raised `HookTimeoutError: Hook timed out in 240000ms` in its `beforeAll` while starting its embedded PostgreSQL, and the file's twelve cases were then reported as skipped with `Error: DATABASE_URL is required for this entry point`. Run alone, `npx vitest run --project integration tests/integration/auth.test.ts` exits 0 with `1 passed (1)` and `12 passed (12)` in 27.97 s, and the rerun of the whole gate exits 0 with all 18 files and 231 cases. The condition is a Windows start-up race in the harness under load, not a code or test failure, so it is recorded here and not in the defect table.
 
 ## E02 Production build
 
-`npx next build`
+`npx next build`, on the tree after every fix in this pass:
 
 ```
   Creating an optimized production build ...
-✓ Compiled successfully in 3.3s
-  Generating static pages using 7 workers (62/62) in 1875ms
-✓ Finalizing page optimization
+✓ Compiled successfully in 5.9s
+✓ Generating static pages using 7 workers (62/62) in 1575ms
+  Finalizing page optimization ...
 ```
 
-Exit 0. The build produced 62 static pages and 89 route rows, against M13's 59 pages and 84 rows. The five rows M14 adds are:
+Exit 0, wall clock 33.71 s. The build produced 62 static pages and 89 route rows, against M13's 59 pages and 84 rows. The five rows M14 adds are:
 
 ```
-ƒ /api/app/account/deletion
-ƒ /api/app/exports
-ƒ /api/app/exports/[exportId]
-ƒ /api/app/exports/[exportId]/download
-ƒ /settings/data
+├ ƒ /api/app/account/deletion
+├ ƒ /api/app/exports
+├ ƒ /api/app/exports/[exportId]
+├ ƒ /api/app/exports/[exportId]/download
+└ ƒ /settings/data
 ```
 
-No row was removed or renamed. The route list was extracted with `grep -E "[ƒ○●λ] /" build.log | sed 's/.*[ƒ○●λ] //' | sed 's/ .*//' | sort -u` and counted 89 lines. The first build of this milestone did not get this far: it failed with `Module not found: Can't resolve './config.js'` from `src/kernel/outbox.ts`, which is the first defect in the table at the end.
+No route was removed or renamed, and no client or server component failed to compile. The row count comes from `grep -cE "[ƒ○●λ] /"` over the build log above, the same command M13 used, and it prints 89.
 
-The server used for E06 is that build: `npx next start -p 3100` with the environment listed above.
+Two earlier builds belong to the record. The first failed outright with `Module not found: Can't resolve './config.js'` from `src/kernel/outbox.ts`, the first defect in the table at the end. The second, with the same 62 pages and 89 rows, compiled in 3.3 s and generated the pages in 1,875 ms, and the browser pass in E06 ran against it; the run above follows the later source edits, chiefly the timer settings section, so that no edit sits outside a green build.
+
+The server used for E06 is the earlier build of the two. The worker runs from source through `tsx`, which is why the timer section reaches the archive in the browser pass even though `src/modules/timer/service.ts` changed after that build.
 
 ## E03 Unit tests
 
@@ -150,7 +152,7 @@ Functions    : 43.36% ( 800/1845 )
 Lines        : 46.97% ( 3370/7174 )
 ```
 
-Exit 0, wall clock 464.75 s. The run enforces a floor per module the earlier milestones added (`src/kernel/**` plus the eight module globs, at 80 statements and lines and 70 branches and functions), and this milestone adds the ninth, `src/modules/profile/**`, because M14 is the milestone that puts the logic in that module. Every floor passes. There is no overall threshold, so the exit code says nothing about the four overall figures above.
+Exit 0, wall clock 332.62 s. The run enforces a floor per module the earlier milestones added (`src/kernel/**` plus the eight module globs, at 80 statements and lines and 70 branches and functions), and this milestone adds the ninth, `src/modules/profile/**`, because M14 is the milestone that puts the logic in that module. Every floor passes. There is no overall threshold, so the exit code says nothing about the four overall figures above.
 
 This milestone raises all four overall figures for the first time since M12, because the two server modules it adds are covered at 89 to 93 per cent and the code they add is a small share of the tree:
 
@@ -179,7 +181,7 @@ File level, from the same report:
 
 The server modules carry the milestone's logic and are exercised by the unit and integration suites; the two client forms and the page are not, exactly as every page and client form from M02 to M13 is not, because the tree has no DOM test runner.
 
-The first coverage run of this pass failed, and not on this milestone's code: `tests/integration/analytics.test.ts` refused its STAT-06 plan entries because the fixed instants M12 chose for them had passed, which the defect table records. The run above is the one after that fix plus the `src/modules/profile/**` floor.
+Two earlier coverage runs failed, neither on this milestone's code, and both are in the defect table. The first stopped on `tests/integration/analytics.test.ts`, whose STAT-06 plan entries were created at fixed 2026 instants the clock had passed. The second stopped on `tests/integration/dashboard.test.ts`, whose `study` helper aged each run by exactly its length, so a sub-second clock disagreement turned a 60-second run into 59. The figures above are from the run after both fixes and after the `src/modules/profile/**` floor.
 
 ## E06 Browser pass
 
@@ -286,3 +288,4 @@ The milestone-level rows of [DEFINITION-OF-DONE.md](../07-roadmap/DEFINITION-OF-
 | `tests/integration/profile.test.ts` failed on a stale purge order | it still asserted the M13 order after `exports` moved ahead of `auth` | the contract names `exports` first with the cascade reason; the file passes |
 | The completed row's `Download` control was 19 px high | it was a bare text link inside a paragraph | `inline-flex min-h-11 items-center`; E06 re-measures every interactive element at four widths |
 | `tests/integration/analytics.test.ts` failed its STAT-06 case with `validation_failed` `{path: "startsAt", rule: "future"}` | the case created plan entries at `2026-12-01T10:00:00Z` and `2026-12-02T10:00:00Z`, fixed instants that were in the future when M12 was written; the clock passed the first during this pass | both entries and the third in the case below them now start at a fixed 2031 instant and are backdated before they assert; the file exits 0 with 20 cases in 22.41 s |
+| `tests/integration/dashboard.test.ts` failed three cases in one run and none alone, all one second short (`expected 2699 to be greater than or equal to 2700`, and a 60-second run discarded as under a minute) | `study` aged the run by exactly `minutes * 60` seconds; `elapse` writes the segment start from the database's `now()` while the stop measures against the application's clock, so a sub-second disagreement shortens the measured run | the helper ages the run by two extra seconds and still asserts at least `minutes * 60`; the file exits 0 with 7 cases in 12.69 s |
